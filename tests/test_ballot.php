@@ -51,6 +51,13 @@ check(B::template("Rudoni: /10\nThomas: /10"),null,'not the bot\'s format: no te
 $posts=[['post_id'=>1,'user_id'=>7,'message'=>"Rudoni: 6/10\nThomas: 6/10\nMOTM: Rudoni"],['post_id'=>2,'user_id'=>7,'message'=>"Correction:\nThomas: 8/10"],['post_id'=>3,'user_id'=>7,'message'=>'Thomas-Asante was MOTM']];
 $t=B::tally($posts,$small);
 check([$t[7]['scores'],$t[7]['motm'],$t[7]['post_id']],[['Bobby Thomas'=>8,'Jack Rudoni'=>6],'Brandon Thomas-Asante',3],'latest counts per player and for MOTM, earlier scores kept');
+// --- review of PR #7: fail closed on quotes and ambiguous MOTM
+check(B::parse("[QUOTE=\"x\"]Rudoni: 9/10\nThomas: 3/10",$small),null,'unclosed quote: the whole post counts for nothing');
+check(B::parse("Rudoni: 9/10[/QUOTE]",$small),null,'stray closing quote tag: nothing counts');
+check(B::parse(str_repeat('[QUOTE]',25).'Rudoni: 9/10'.str_repeat('[/QUOTE]',25)."\nThomas: 6/10",$small),null,'quotes nested deeper than we unwrap: nothing counts');
+check(B::parse("Man of the match: hard to choose between Rudoni and Thomas-Asante",$small),null,'two players named for MOTM: no vote, not the first one');
+check(B::parse("Man of the match: Thomas-Asante, ahead of nobody",$small)['motm'],'Brandon Thomas-Asante','"Thomas-Asante" is one player, not Thomas plus Asante');
+check(B::parse("Man of the match:\nRudoni or Thomas, can't split them",$small),null,'name on the next line: still exactly one or nothing');
 // --- formatting: the centre's ballot reads like a hand-typed one and parses back exactly
 $text=B::format($small,['Bobby Thomas'=>7,'Jack Grealish'=>6,'Jack Rudoni'=>9],'Jack Rudoni','Great [b]game[/b]');
 check($text,"Starting XI\nBobby Thomas: 7/10\nJack Rudoni: 9/10\n\nSubs\nJack Grealish (on 60'): 6/10\n\nMan of the match: Jack Rudoni\n\nGreat (b)game(/b)",'format: bot layout, unrated players left out, no BB code from the comment');

@@ -34,8 +34,11 @@
       try {
         if (demo) data=await demo.summary();
         else {
-          const u=new URL(root.dataset.summary, location.href); u.search+=(u.search?'&':'?')+'_xfResponseType=json';
+          // XenForo 2.3 rejects any _xfResponseType=json request without _xfToken (HTTP 400), GETs included.
+          // The token is read fresh each time: XF.KeepAlive replaces it on long-open pages.
+          const u=new URL(root.dataset.summary, location.href); u.search+=(u.search?'&':'?')+new URLSearchParams({_xfResponseType:'json',_xfToken:csrf()});
           const res=await fetch(u,{credentials:'same-origin',cache:'no-store',headers:xhrHeaders});
+          if (res.status===400) { body.textContent='Your session has expired. Refresh the page to see the ratings.'; return; }
           if (!res.ok) throw Error('summary');
           data=(await res.json()).ratings;
         }

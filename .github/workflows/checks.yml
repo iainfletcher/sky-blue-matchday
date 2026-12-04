@@ -32,6 +32,7 @@ jobs:
           .venv/bin/python tests/test_browser.py
           .venv/bin/python tests/test_feed_client.py
           .venv/bin/python tests/test_ratings_browser.py
+          .venv/bin/python tests/test_ratings_client.py
       - name: Build installer
         run: python3 package.py
       - uses: actions/upload-artifact@v4

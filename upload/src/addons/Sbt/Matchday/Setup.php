@@ -20,9 +20,10 @@ class Setup extends AbstractSetup
         if (!$this->db()->fetchRow("SHOW COLUMNS FROM xf_sbt_match_player_stat LIKE 'player_name'")) $this->db()->query('ALTER TABLE xf_sbt_match_player_stat ADD player_name VARCHAR(100) NULL AFTER team_id');
         // Match thread -> Player Ratings thread, for the centre's link after full-time (ratings_thread_id NULL = searched, none yet).
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_ratings_link (match_thread_id INT UNSIGNED NOT NULL PRIMARY KEY,ratings_thread_id INT UNSIGNED NULL,checked_at INT UNSIGNED NOT NULL,KEY ratings_thread (ratings_thread_id)) ENGINE=InnoDB');
-        // Ratings moved to the separate Sky Blue Player Ratings add-on (Sbt/Ratings) in 0.4.0. 0.3.0's vote tables
-        // go; 0.3.0 was an alpha on main only, so a staging copy loses only test votes.
-        foreach (['rating','motm','rated_player'] as $old) $this->db()->query('DROP TABLE IF EXISTS xf_sbt_match_'.$old);
+        // Ratings moved to the separate Sky Blue Player Ratings add-on (Sbt/Ratings) in 0.4.0, and the forum's
+        // Player Ratings threads are now the record. 0.3.0's vote tables (xf_sbt_match_rating, _motm, _rated_player)
+        // are deliberately left alone by install and upgrade: nothing reads or writes them any more, but votes cast
+        // in 0.3.0 aren't thrown away silently. They go only on a deliberate uninstall (below). See README "Upgrading".
     }
 
     public function upgrade(array $stepParams = []) { $this->install($stepParams); }

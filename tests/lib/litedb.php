@@ -9,6 +9,7 @@ final class LiteDb
     {
         // Each add-on table has one primary key, which is the conflict target.
         $sql = preg_replace_callback('/ON DUPLICATE KEY UPDATE (.+)$/s', fn($m) => 'ON CONFLICT DO UPDATE SET '.preg_replace('/VALUES\((\w+)\)/', 'excluded.$1', $m[1]), $sql);
+        $sql = preg_replace('/\s+FOR UPDATE\b/i', '', $sql);   // SQLite locks the whole database per write transaction
         $this->log[] = $sql;
         $st = $this->pdo->prepare($sql); $st->execute(is_array($args) ? array_values($args) : ($args === null ? [] : [$args])); return $st;
     }

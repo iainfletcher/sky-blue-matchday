@@ -40,7 +40,7 @@
       <xf:if is="$rows is not empty">
         <table>
           <thead><tr><th scope="col">Player</th><th scope="col">Avg match / 10</th><th scope="col">Matches rated</th><th scope="col">Ratings</th><th scope="col" title="Man of the match votes">MOTM</th><th scope="col">Vote-weighted / 10</th><xf:if is="$hasStats"><th scope="col" title="Average API-Football match rating in the same games">Stats rating</th><th scope="col" title="Forum average minus the stats rating, over games that have both. Positive: the forum rates him higher than the stats do.">Forum − stats</th><th scope="col" title="Rated games that have provider stats. Stats rating, G and A cover only these games.">Stats games</th><th scope="col" title="Goals in rated games with stats">G</th><th scope="col" title="Assists in rated games with stats">A</th></xf:if></tr></thead>
-          <tbody><xf:foreach loop="$rows" value="$r"><tr><td>{$r.name}</td><td>{$r.average}</td><td>{$r.matches}</td><td>{$r.votes}</td><td>{$r.motm}</td><td>{$r.weighted}</td><xf:if is="$hasStats"><td>{$r.show.stats}</td><td>{$r.show.gap}</td><td>{$r.show.coverage}</td><td>{$r.show.goals}</td><td>{$r.show.assists}</td></xf:if></tr></xf:foreach></tbody>
+          <tbody><xf:foreach loop="$rows" value="$r"><tr><td>{$r.name}</td><td>{$r.show.average}</td><td>{$r.matches}</td><td>{$r.votes}</td><td>{$r.motm}</td><td>{$r.show.weighted}</td><xf:if is="$hasStats"><td>{$r.show.stats}</td><td>{$r.show.gap}</td><td>{$r.show.coverage}</td><td>{$r.show.goals}</td><td>{$r.show.assists}</td></xf:if></tr></xf:foreach></tbody>
         </table>
       <xf:else />
         <p class="blockMessage">No community ratings have been recorded for these filters yet.</p>

@@ -10,6 +10,8 @@ The owner split ratings out of the centre on 4 Dec 2026, so each can be installe
 
 [Latest CI builds and installation ZIPs](https://github.com/iainfletcher/sky-blue-matchday/actions/workflows/checks.yml) · [Review notes](docs/REVIEW.md)
 
+**Upgrading from 0.3.0:** ratings moved to the separate Sky Blue Player Ratings add-on, and the forum's Player Ratings threads are now the record. 0.3.0's vote tables (`xf_sbt_match_rating`, `_motm`, `_rated_player`) are left in place and unused by the upgrade; uninstalling the add-on removes them. Export them first if any real votes matter.
+
 **Upgrading from an earlier alpha:** 0.2.0 and earlier had incorrectly high numeric XenForo version IDs. 0.2.1 corrects the numbering to 20110, so XenForo may not recognise it as an upgrade. Prefer a fresh staging installation. If an earlier alpha is already installed, back up its database and files and plan a migration with the owner before uninstalling or reinstalling; uninstall removes add-on ratings and snapshots.
 
 ## Sky Blues Talk facts (checked on the live forum, 4 Dec 2026)
@@ -64,10 +66,10 @@ The owner split ratings out of the centre on 4 Dec 2026, so each can be installe
 
 ## Sky Blue Player Ratings features
 
-- **The Player Ratings thread is the record.** Every thread in the configured forum with the ratings prefix gets a panel at the top. The add-on reads the bot's player list from the opening post and parses members' ballots from the replies: `Name: 7/10`, nicknames, "X was MOTM", partial ballots. Quotes are ignored, whole numbers only, and each member's latest score per player (and latest MOTM) counts. Coventry only, because the bot lists Coventry only.
+- **The Player Ratings thread is the record.** Every thread in the configured forum with the ratings prefix gets a panel at the top. The add-on reads the bot's player list from the opening post and parses members' ballots from the replies: `Name: 7/10`, nicknames, "X was MOTM", partial ballots. Quotes are ignored (a post with an unclosed quote counts for nothing), whole numbers only, an MOTM counts only when exactly one player is named, and each member's latest score per player (and latest MOTM) counts. Coventry only, because the bot lists Coventry only.
 - **The panel** shows each player's average, number of ratings and MOTM votes, and "N ballots counted". It is open until you've rated, then folds to a one-line summary. **Post my ratings** writes an ordinary reply in the bot's own layout through XenForo's `threads/add-reply`, so permissions, flood checks, CAPTCHA and moderation all apply, and the page then goes to your new post. Your previous ballot fills the form; posting again replaces it. Guests and members who can't reply see the averages only.
 - **Season report** (`/sbt-ratings/report`, linked from the panel): equal-match and vote-weighted averages, matches, ratings and MOTM votes by July-to-June season, from threads the viewer can see. Only two ratings threads existed when this was written, so history starts now. With the match centre's stats: Stats rating, Forum − stats, Stats games ("4 of 6") and G/A; unknown is —, a real 0 is 0.
-- **Storage:** three tables (`xf_sbt_ratings_thread`, `_score`, `_motm`) that cache what the posts say and can be emptied and rebuilt. A thread is re-read at most every 15 seconds when viewed. The daily cron registers new threads and re-reads changed ones (200 a run), and drops ballots of deleted threads and members. No voter names are exposed. Uninstall drops the tables; the posts stay.
+- **Storage:** three tables (`xf_sbt_ratings_thread`, `_score`, `_motm`) that cache what the posts say and can be emptied and rebuilt. A thread is re-read at most every 15 seconds when viewed, under a per-thread lock so two viewers can't rebuild it at once; the bot's opening post is re-read too, so a corrected roster is picked up. The daily cron registers new threads and re-reads changed ones (200 a run), and drops ballots of deleted threads and members. No voter names are exposed. Uninstall drops the tables; the posts stay.
 
 ## Local development
 
@@ -87,7 +89,7 @@ python3 tests/check_package.py
 python3 package.py              # both installers; python3 package.py Ratings for one
 ```
 
-Open `demo.html` in a browser for the centre (no API calls; line-ups and goals from Coventry City 2-0 Ipswich Town, 1 Dec 2026, with the substitution, chat and stats invented; Preview full-time shows the ratings link), and `demo-ratings.html` for the ratings panel in a mock ratings thread (the bot's real opening post; other members' scores and the stats invented). Browser checks: `tests/test_browser.py`, `tests/test_feed_client.py` and `tests/test_ratings_browser.py`. To run browser checks, install Playwright (`python3 -m pip install playwright; python3 -m playwright install chromium`), then `python3 tests/test_browser.py` and `python3 tests/test_feed_client.py` (the second drives the real network path against a fake XF 2.3 that rejects requests without a CSRF token). If Chromium is already installed elsewhere, set `CHROMIUM_PATH`. No proprietary XenForo code included.
+Open `demo.html` in a browser for the centre (no API calls; line-ups and goals from Coventry City 2-0 Ipswich Town, 1 Dec 2026, with the substitution, chat and stats invented; Preview full-time shows the ratings link), and `demo-ratings.html` for the ratings panel in a mock ratings thread (the bot's real opening post; other members' scores and the stats invented). Browser checks: `tests/test_browser.py`, `tests/test_feed_client.py`, `tests/test_ratings_browser.py` and `tests/test_ratings_client.py` (the panel's real network path against a fake XenForo 2.3 that enforces `_xfToken`). To run browser checks, install Playwright (`python3 -m pip install playwright; python3 -m playwright install chromium`), then `python3 tests/test_browser.py` and `python3 tests/test_feed_client.py` (the second drives the real network path against a fake XF 2.3 that rejects requests without a CSRF token). If Chromium is already installed elsewhere, set `CHROMIUM_PATH`. No proprietary XenForo code included.
 
 ## Staging acceptance (required before production)
 

@@ -28,7 +28,7 @@ thread(601, 14, 'Leeds United 1-1 Coventry City - Sat 28th November', $t0 - 3 * 
 check(B::forMatch($db, $match, 14, $t0 + 7800), 600, 'found after the throttle: same teams and date, not the Leeds thread');
 $from = count($db->log);
 check(B::forMatch($db, $match, 14, $t0 + 7801), 600, 'then remembered');
-check($db->count('FROM xf_thread', $from), 0, 'without searching');
+check($db->count('post_date BETWEEN', $from), 0, 'without searching (only a by-id check that it\'s still valid)');
 check(B::forMatch($db, $match, 0, $t0), null, 'prefix 0: no link');
 
 // --- the other way, for the ratings add-on
@@ -51,4 +51,30 @@ check($s['Jack Rudoni'], ['minutes'=>90, 'rating'=>null, 'goals'=>null, 'assists
 check(isset($s['Ellis Simms']), false, 'a row without a stored name (kept before 0.4.0) can\'t be matched: no stats, no guess');
 check(count($s), 3, 'the other team\'s players are never used');
 check(B::mapProvider([['key'=>'X', 'name'=>'Jack Smith']], [['id'=>1, 'name'=>'J. Smith'], ['id'=>2, 'name'=>'J. Smith']]), [], 'two provider players fit: no match (fails closed)');
+
+// --- review of PR #7: cached links are re-checked, permissions and retention apply when reading
+$players1 = [['key'=>'Brandon Thomas-Asante', 'name'=>'Brandon Thomas-Asante']];
+check(B::statsFrom($db, $ipswich, $players1, 4, 1346, $t0, [], 3650, fn($m) => false), [], 'viewer can\'t see the linked match thread: no stats');
+check(count(B::statsFrom($db, $ipswich, $players1, 4, 1346, $t0, [], 3650, fn($m) => $m === 500)), 1, 'viewer can: stats (and the check was for the match thread, 500)');
+check(B::statsFrom($db, $ipswich, $players1, 4, 1346, $t0 + 3 * 86400, [], 2), [], 'stats older than the retention window: not read, even before the cron removes them');
+check(B::statsFrom($db, $ipswich, $players1, 4, 1346, $t0, [], 0), [], 'retention off: nothing');
+// The ratings thread is hidden: the centre's cached link is dropped and nothing is offered.
+$db->query("UPDATE xf_thread SET discussion_state='deleted' WHERE thread_id=600");
+check(B::forMatch($db, $match, 14, $t0 + 9000), null, 'cached link to a now-hidden ratings thread: not used');
+$db->query("UPDATE xf_thread SET discussion_state='visible' WHERE thread_id=600");
+check(B::forMatch($db, $match, 14, $t0 + 9100), 600, 'visible again: found again');
+// The match thread is moved out of the match prefix: the reverse cached link isn't trusted.
+$db->query('UPDATE xf_thread SET prefix_id=99 WHERE thread_id=500');
+check(B::statsFrom($db, $ipswich, $players1, 4, 1346, $t0), [], 'linked match thread no longer a match thread: no stats');
+check($db->fetchOne('SELECT COUNT(*) FROM xf_sbt_match_ratings_link WHERE ratings_thread_id=600'), 0, 'and the stale link is removed');
+$db->query('UPDATE xf_thread SET prefix_id=4 WHERE thread_id=500');
+// Retitled so the pair no longer agrees: the cached link isn't trusted.
+B::forMatch($db, $match, 14, $t0 + 9200);
+$db->query("UPDATE xf_thread SET title='Coventry City 2-0 Norwich City - Tue 1st December' WHERE thread_id=600");
+check(B::statsFrom($db, ['title'=>'Coventry City 2-0 Norwich City - Tue 1st December'] + $ipswich, $players1, 4, 1346, $t0), [], 'retitled ratings thread no longer pairs with the match: no stats');
+// A hidden match thread is never picked by the reverse search.
+$db->query("UPDATE xf_thread SET title='Coventry City 2-0 Ipswich Town - Tue 1st December' WHERE thread_id=600");
+$db->query('DELETE FROM xf_sbt_match_ratings_link');
+$db->query("UPDATE xf_thread SET discussion_state='deleted' WHERE thread_id=500");
+check(B::matchFor($db, $ipswich, 4, $t0), null, 'deleted match thread: not linked');
 echo "$n ratings bridge checks passed\n";

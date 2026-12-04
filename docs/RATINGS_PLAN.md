@@ -1,6 +1,6 @@
 # Plan: work alongside the forum's Player Ratings threads
 
-Branch `claude/ratings-thread-integration`. Status: **built, then split into its own add-on (Sky Blue Player Ratings 0.1.0 Alpha), not yet on staging.** The owner answered section 6 on 4 Dec 2026: latest counts; **no half marks**; partial ballots count; no closing time; nicknames yes; no private path. Sections 1–8 are the plan as written; section 9 says where the build differed, and **section 10 is where things stand now**. Later sections win where they disagree.
+Branch `claude/ratings-thread-integration`. Status: **built, then split into its own add-on (Sky Blue Player Ratings 0.1.0 Alpha), not yet on staging.** The owner answered section 6 on 4 Dec 2026: latest counts; **no half marks**; partial ballots count; no closing time; nicknames yes; no private path. Sections 1–8 are the plan as written; section 9 says where the build differed, and section 10 covers the split into its own add-on, and **section 11 the fixes from the PR #7 review**. Later sections win where they disagree.
 
 ## 1. What the forum already does (checked 4 Dec 2026, public pages only)
 
@@ -166,7 +166,7 @@ Differences from the plan:
 - **Spoilers:** the ratings thread's title carries the score, so the tab says "waiting" until the thread is at least 180s old (the longest delay), and only shows it to members who can view it.
 - **Chat-only mode:** the Ratings tab works without match data. Provider stats lines and the report's stats columns need an API key and the opt-in stats retention, as before.
 - **Posting** uses XenForo's own `threads/add-reply` with the member's CSRF token, so flood checks, moderation and permissions apply. A CAPTCHA or other refusal shows the forum's error and points to the thread.
-- **Removed:** 0.3.0's vote endpoint, `Service/Votes.php`, and the tables `xf_sbt_match_rating`, `xf_sbt_match_motm`, `xf_sbt_match_rated_player`. The upgrade drops them; 0.3.0 was only ever on main as an alpha, so only test votes are lost.
+- **Removed:** 0.3.0's vote endpoint, `Service/Votes.php`, and the tables `xf_sbt_match_rating`, `xf_sbt_match_motm`, `xf_sbt_match_rated_player`. The upgrade originally dropped them; since the PR #7 review it leaves them untouched (section 11).
 - **New options:** *Player Ratings prefix* (`sbtMatchRatingsPrefix`, default 14; 0 turns the integration off) and *Player nicknames* (`sbtMatchPlayerAliases`, seeded from real posts).
 
 Known gaps: a "Man of the match:" label followed on the next line by a comment that names a player could be read as an MOTM vote; one-line corrections ("Correction: Rushworth 8") aren't read, since a rating must start its line; the parser's success rate on real threads is measured on only two threads.
@@ -193,3 +193,27 @@ What changed from section 9:
 Why this might be wrong:
 - **The stats link is title matching twice over** (ratings thread to match thread to fixture). That's two places to fail closed, and both show "no stats" rather than wrong stats.
 - **The panel adds a JSON request** on every view of a ratings thread. A class extension on XenForo's thread controller could inline the data. But that hooks into code we don't own, which is the thing the separate add-on was meant to avoid.
+
+## 11. Fixes from the PR #7 review (4 Dec 2026)
+
+The reviewer (the other agent) approved the split and asked for five fixes. All were agreed and made:
+1. **Security token on the panel's request.** XenForo 2.3 rejects `_xfResponseType=json` without `_xfToken`, GETs included. We knew this from PR #2 and missed it here. `ratings.js` now sends a fresh token on every request and says "session expired" on a 400. `tests/test_ratings_client.py` drives the real fetch path against a fake XenForo that rejects missing or stale tokens, rotates the token before posting, and runs with no match centre.
+2. **Sync under a lock.** `Threads::sync` now:
+   - locks the registry row (`SELECT … FOR UPDATE`) before reading anything, and checks freshness again under the lock, so two viewers can't rebuild at once (no deadlock, and an older read can't overwrite a newer one);
+   - re-reads the bot's opening post each time, so a corrected roster is picked up; if it stops parsing, the thread shows as unrecognised rather than keeping a stale list.
+
+   A failed rebuild shows the last good figures (logged). Catch-up no longer rebuilds deleted threads.
+3. **Ballot rules fail closed.**
+   - A post with a quote tag left over after unquoting counts for nothing (unclosed, stray or too deeply nested).
+   - MOTM counts only when exactly one player is named, so "between Grimes and BTA" is no vote rather than Grimes.
+   - The report keeps MOTM-only votes: the player is listed with his MOTM count and no invented average.
+   - The panel and the report both leave out deleted members.
+4. **Stats bridge boundary.**
+   - Cached links are re-checked on every use: both threads must exist, be visible, be in the right forum and prefix, and still pair by title. Otherwise the link is dropped and searched again.
+   - Searches skip hidden threads.
+   - Stats are read only if the viewer can see the linked match thread, and only within the retention window (enforced at read time, not just by the cron).
+   - The cron removes links when either thread is deleted.
+   - The ratings add-on's discovery of the centre (`isAddOnActive` / `class_exists`) is inside the try/catch too.
+5. **No destructive upgrade.** Matchday's install and upgrade no longer drop 0.3.0's vote tables. They are left in place, unused; only a deliberate uninstall removes them. `check_package.py` fails if any install or upgrade drops a table.
+
+Still true: none of this has run on MySQL or a real XenForo. On SQLite, `FOR UPDATE` is stripped (SQLite locks the whole database per write), so the race test checks the re-check logic, not MySQL's row locking.

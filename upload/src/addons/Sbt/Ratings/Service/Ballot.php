@@ -33,22 +33,26 @@ final class Ballot
 
     /**
      * One post -> ['scores'=>[key=>1..10], 'motm'=>key|null], or null when it holds no ballot.
-     * Quoted text never counts. Names that match nobody, or more than one player, are ignored.
+     * Quoted text never counts; a post with a quote tag left unclosed counts for nothing. Names that
+     * match nobody, or more than one player, are ignored. MOTM counts only when exactly one player is named.
      */
     public static function parse(string $message, array $players, array $aliases = []): ?array
     {
         $lookup = self::lookup($players, $aliases);
         $scores = []; $motm = null; $motmNext = false;
-        foreach (preg_split('/\R/', self::plain(self::unquote($message))) as $line) {
+        $text = self::unquote($message);
+        // An unclosed or mangled quote: we can't tell what's quoted, so the post doesn't count (fails closed).
+        if (preg_match('/\[\/?quote\b/i', $text)) return null;
+        foreach (preg_split('/\R/', self::plain($text)) as $line) {
             $line = trim($line);
             if ($line === '') continue;
             if ($motmNext) {                                   // "Man of the match:" then the name on the next line
                 $motmNext = false;
-                if ($motm === null && ($motm = self::find($line, $lookup)) !== null) continue;
+                if ($motm === null && ($motm = self::only($line, $lookup)) !== null) continue;
             }
             if ($motm === null && ($who = self::motmText($line)) !== null) {
                 if (trim($who) === '') { $motmNext = true; continue; }
-                $motm = self::find($who, $lookup);
+                $motm = self::only($who, $lookup);
                 if ($motm !== null) continue;
             }
             // "Name: 7/10", "Name (on 77'): 7", "Name - 7/10", "Name – 7". A spaced dash, so
@@ -153,17 +157,20 @@ final class Ballot
         return $lookup[$w] ?? null;
     }
 
-    /** Free text ("Torp, superb in the first half") -> the first player named, longest name first. */
-    private static function find(string $text, array $lookup): ?string
+    /**
+     * Free text ("Torp, superb in the first half") -> the player named, but only if exactly one is.
+     * "Hard to choose between Grimes and BTA" names two, so it's no vote rather than a guess.
+     */
+    private static function only(string $text, array $lookup): ?string
     {
-        $w = explode(' ', self::words($text));
+        $w = explode(' ', self::words($text)); $found = [];
         for ($i = 0; $i < count($w); $i++) {
-            for ($len = min(4, count($w) - $i); $len >= 1; $len--) {
+            for ($len = min(4, count($w) - $i); $len >= 1; $len--) {     // longest name first: "thomas asante" before "thomas"
                 $v = implode(' ', array_slice($w, $i, $len));
-                if (isset($lookup[$v])) return $lookup[$v];
+                if (isset($lookup[$v])) { $found[$lookup[$v]] = true; $i += $len - 1; break; }
             }
         }
-        return null;
+        return count($found) === 1 ? array_key_first($found) : null;
     }
 
     /** Remove quoted text, innermost first, so quoting someone's ballot never counts. */

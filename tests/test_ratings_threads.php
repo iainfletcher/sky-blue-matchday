@@ -93,4 +93,47 @@ check($seen, [[600, 'Coventry City 2-0 Ipswich Town - Tue 1st December', 15], [6
 check(array_column((new Report($db))->build([601], 0)['rows'], 'name'), ['Carl Rushworth'], 'report: only threads the viewer can see');
 $db->query('DELETE FROM xf_user WHERE user_id=25');
 check(isset(array_column((new Report($db))->build([600], 0)['rows'], null, 'name')['Jack Rudoni']), false, 'report: deleted members\' ballots drop out');
+
+// --- review of PR #7: races, roster edits, deletion and restore
+$base = $ft + 5000;
+// Two viewers read the row at the same moment; B rebuilds first. A's rebuild, with its older read, must not run.
+$a = $svc->get(600); $b = $a;
+post(600, 26, 'Rudoni: 4/10', $base);
+$b = $svc->sync($b, $base + 1, true);
+$from = count($db->log);
+$a = $svc->sync($a, $base + 2, true);
+check($db->count('DELETE FROM xf_sbt_ratings_score', $from), 0, 'race: the second rebuild sees the first under the lock and stops');
+check((int)$a['synced_at'], $base + 1, 'and gets the winner\'s row back');
+check($db->log[$from] ?? '', 'SELECT * FROM xf_sbt_ratings_thread WHERE thread_id=?', 'the registry row is locked before anything else is read (FOR UPDATE on MySQL)');
+// The bot corrects its roster (a sub's minute): the next rebuild uses the corrected list.
+$first = (int)$db->fetchOne('SELECT first_post_id FROM xf_thread WHERE thread_id=600');
+$db->query('UPDATE xf_post SET message=? WHERE post_id=?', [str_replace("Sidiki Cherif (on 90+2')", "Sidiki Cherif (on 90+3')", $fx['template']), $first]);
+$row = $svc->sync($svc->get(600), $base + 100);
+check(array_column(Threads::players($row), 'on', 'key')['Sidiki Cherif'], "90+3'", 'edited opening post: roster re-read on the next rebuild');
+$db->query('UPDATE xf_post SET message=? WHERE post_id=?', ['The bot broke', $first]);
+$row = $svc->sync($row, $base + 200);
+check([Threads::players($row), $db->fetchOne('SELECT COUNT(*) FROM xf_sbt_ratings_score WHERE thread_id=600')], [null, 0], 'opening post no longer in the format: unrecognised, no stale ballots kept');
+$db->query('UPDATE xf_post SET message=? WHERE post_id=?', [$fx['template'], $first]);
+$row = $svc->sync($svc->get(600), $base + 300);
+check((int)$row['ballots'] > 0, true, 'fixed again: ballots back (the posts are the record)');
+// A deleted (soft) thread isn't rebuilt by the cron; restored, it is.
+$db->query("UPDATE xf_thread SET discussion_state='deleted',last_post_date=? WHERE thread_id=601", [$base + 400]);
+$from = count($db->log); $svc->catchUp(7, 14, $base + 500, 10);
+check($db->count('DELETE FROM xf_sbt_ratings_score', $from), 0, 'deleted thread: not rebuilt by catch-up');
+$db->query("UPDATE xf_thread SET discussion_state='visible' WHERE thread_id=601");
+$from = count($db->log); $svc->catchUp(7, 14, $base + 600, 10);
+check($db->count('DELETE FROM xf_sbt_ratings_score', $from), 1, 'restored: rebuilt');
+// Deleted members: the panel and the report use the same rule.
+post(600, 27, "Rudoni: 10/10\nMOTM: Rudoni", $base + 700); post(600, 28, 'Rudoni: 2/10', $base + 701);
+$row = $svc->sync($svc->get(600), $base + 800);
+$before = $svc->summary($row, 0);
+$db->query('DELETE FROM xf_user WHERE user_id IN (27,28)');
+$after = $svc->summary($row, 0);
+$rud = fn($sum) => array_column($sum['players'], null, 'key')['Jack Rudoni'];
+check([$after['ballots'], $rud($after)['count'], $rud($after)['motm']], [$before['ballots'] - 2, $rud($before)['count'] - 2, $rud($before)['motm'] - 1], 'panel: deleted members\' ballots drop out, as in the report');
+// MOTM-only ballots reach the season report.
+post(600, 29, 'Pinnock was MOTM', $base + 900);
+$row = $svc->sync($row, $base + 1000);
+$pin = array_column((new Report($db))->build([600], 0)['rows'], null, 'name')['Ethan Pinnock'] ?? null;
+check([$pin['matches'], $pin['motm'], $pin['average']], [0, 2, null], 'report: MOTM-only votes (member 24\'s earlier one and this) listed without inventing an average');
 echo "$n ratings thread checks passed\n";

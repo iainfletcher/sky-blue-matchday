@@ -109,7 +109,7 @@ Tests: `test_feed_cache.php` 7 (delete-then-upsert, null stored as NULL, no cove
 - Owner's answers: latest counts (per player and for MOTM separately), no half marks, partial ballots count, no closing time, nicknames yes, no private rating path.
 - Verified on the two real ratings threads (anonymised fixtures in `tests/fixtures/`). Ipswich: 10 members with a ballot or MOTM vote; quotes, "n/a" and decimals ignored. Leeds: a nickname ballot (BTA, MVE, JDS, Tats, Ogbo) fully read.
 - The sync, summary, catch-up and report queries run against SQLite in `tests/test_ratings_threads.php` (MySQL upserts translated by the test's adapter). They have still not run on MySQL or a real XenForo.
-- The upgrade drops 0.3.0's vote tables (`xf_sbt_match_rating`, `xf_sbt_match_motm`, `xf_sbt_match_rated_player`). Any test votes on a staging copy are lost; nothing else is.
+- 0.3.0's vote tables (`xf_sbt_match_rating`, `xf_sbt_match_motm`, `xf_sbt_match_rated_player`) are no longer used. Since the PR #7 review the upgrade leaves them in place; only uninstall removes them.
 
 ## 0.4.0 / Ratings 0.1.0: ratings become a separate add-on (owner's decision)
 
@@ -117,6 +117,17 @@ Tests: `test_feed_cache.php` 7 (delete-then-upsert, null stored as NULL, no cove
 - Provider stats reach the ratings add-on only through `Sbt\Matchday\Service\RatingsBridge::stats`, guarded by `XF::isAddOnActive`. With the centre absent or stats retention at 0, the ratings add-on shows no stats.
 - Spoiler fix found while splitting: XenForo's thread URLs carry a slug of the title, and the ratings thread's title contains the score. The centre's link now uses `threads/<id>` without a title.
 - Tests: `test_ratings_threads.php` (Threads + Report on SQLite, 26), `test_ratings_bridge.php` (links and stats on SQLite, 17), and `test_ratings_browser.py`. The last drives `demo-ratings.html` and checks that the JS and PHP ballot formats are identical. Two installers, each holding only its own files; `package.py` asserts that.
+
+## PR #7 review fixes
+
+All five points were agreed and fixed: the security token, sync locking and roster re-reads, fail-closed ballot rules, the stats bridge boundary, and no destructive upgrade. Details are in `docs/RATINGS_PLAN.md` section 11. New tests:
+- `test_ratings_client.py`: real fetch against a fake XenForo 2.3, checking the token, its rotation and the redirect after posting.
+- Six more in `test_ballot.php`.
+- Ten more in `test_ratings_threads.php`: the race, a roster edit, a broken roster, delete and restore, deleted members, and MOTM-only votes in the report.
+- Four more in `test_ratings_report.php`.
+- Ten more in `test_ratings_bridge.php`: permission, retention, and hidden, moved or retitled threads.
+
+The reviewer also suggests porting PR #6 (0.3.1: scaling, XenForo 2.3 fixes, mobile UX) onto this branch after merge, rather than bringing back the old vote tables.
 
 ## Still open
 

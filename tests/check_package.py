@@ -32,6 +32,11 @@ centre=(root/'upload/js/sbt/matchday/matchday.js').read_text()+(addon/'_data/tem
 assert 'data-tab="ratings"' not in centre and 'postBallot' not in centre, 'ratings code left in the match centre'
 assert not list((addon/'Service').glob('Ballot.php')), 'Ballot belongs to Sbt/Ratings'
 
+# Install/upgrade must never drop tables (PR #7 review): only a deliberate uninstall does.
+for setup in [addon/'Setup.php',root/'upload/src/addons/Sbt/Ratings/Setup.php']:
+    src=setup.read_text(); body=src[src.index('function install'):src.index('function uninstall')]
+    assert 'DROP' not in body.upper(),(setup,'install/upgrade drops a table')
+
 # --- Sky Blue Player Ratings (Sbt/Ratings)
 ratings=root/'upload/src/addons/Sbt/Ratings'
 for p in (ratings/'_data').glob('*.xml'): ET.parse(p); print('XML OK Ratings',p.name)

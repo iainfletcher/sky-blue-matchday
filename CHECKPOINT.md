@@ -1,8 +1,9 @@
 # Checkpoint: Matchday 0.4.0 Alpha + Player Ratings 0.1.0 Alpha (branch `claude/ratings-thread-integration`, open as PR #7)
 
 - **Now two add-ons in this repo** (owner's decision, 4 Dec 2026). Sky Blue Player Ratings (`upload/src/addons/Sbt/Ratings`, `upload/js/sbt/ratings`) has a panel in each Player Ratings thread (prefix 14), reading ballots from the posts and posting members' ballots as ordinary replies in the bot's layout, plus the season report. Sky Blue Matchday no longer rates; after full-time it links to the ratings thread, and it offers kept provider stats to the ratings add-on through `Service/RatingsBridge.php`. `python3 package.py` builds both installers. Read `docs/RATINGS_PLAN.md` sections 9–10 and docs/REVIEW.md "0.4.0 / Ratings 0.1.0".
-- All PHP tests (8 files, two on SQLite), three Chromium suites, static checks and packaging pass locally. Nothing has run on MySQL or a real XenForo yet.
-- **Next:** review of PR #7 (review focus is in its description). Staging checks are in README "Staging acceptance".
+- All PHP tests (8 files, two on SQLite), four Chromium suites, static checks and packaging pass locally. Nothing has run on MySQL or a real XenForo yet.
+- PR #7 reviewed (architecture approved). All five requested fixes made: `docs/RATINGS_PLAN.md` section 11.
+- **Next:** re-review and merge of PR #7. Then port PR #6 (0.3.1) onto it, as the reviewer recommends. Staging checks are in README "Staging acceptance".
 
 - 0.3.0 (branch `claude/gifted-ritchie-5kctmo`, merged to main via PR #5 at ab4e456): Players tab (per-player provider stats, sortable), stat context in the Ratings tab (provider rating held back until you rate), and Stats rating / Forum − stats / G / A in the report via new table `xf_sbt_match_player_stat`. See docs/REVIEW.md "0.3.0". Ratings are Coventry-only (owner's decision, B15 closed); the live Players tab shows both teams. PR #5 review fixes: the report fails closed without a team, unknown values show — (never 0), and provider-stat storage is opt-in (`sbtMatchStatDays`, default 0) with cron cleanup.
 

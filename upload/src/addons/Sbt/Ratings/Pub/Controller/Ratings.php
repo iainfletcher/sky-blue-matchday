@@ -31,7 +31,8 @@ class Ratings extends AbstractController
      */
     private function statsSource(): ?callable
     {
-        if (!\XF::isAddOnActive('Sbt/Matchday',40010) || !class_exists('Sbt\Matchday\Service\RatingsBridge')) return null;
+        try { if (!\XF::isAddOnActive('Sbt/Matchday',40010) || !class_exists('Sbt\Matchday\Service\RatingsBridge')) return null; }
+        catch (\Throwable $e) { return null; }
         return static function (array $thread,array $players): array {
             try { return \Sbt\Matchday\Service\RatingsBridge::stats(['thread_id'=>(int)$thread['thread_id'],'title'=>(string)$thread['title'],'post_date'=>(int)$thread['post_date'],'node_id'=>(int)$thread['node_id']],$players); }
             catch (\Throwable $e) { return []; }
@@ -49,7 +50,8 @@ class Ratings extends AbstractController
         $out=['threadId'=>(int)$thread->thread_id,'reportUrl'=>$this->buildLink('sbt-ratings/report')];
         if (!$row || !Threads::players($row)) $out['status']='unrecognised';
         else {
-            $row=$service->sync($row,$now);
+            // A failed rebuild (e.g. a lock timeout under load) shows the last good figures rather than an error.
+            try { $row=$service->sync($row,$now); } catch (\Throwable $e) { \XF::logException($e,false,'Sky Blue Player Ratings sync: '); }
             $visitor=\XF::visitor();
             $summary=$service->summary($row,(int)$visitor->user_id);
             $stats=($source=$this->statsSource())?$source(['thread_id'=>$thread->thread_id,'title'=>$thread->title,'post_date'=>$thread->post_date,'node_id'=>$thread->node_id],Threads::players($row)):[];
