@@ -30,6 +30,6 @@ $db->log=[];
 check($db->log,[],'no fixture or no key: no queries');
 $db->log=[];
 $keep=new ReflectionMethod(FeedCache::class,'keepPlayerStats');
-$keep->invoke(new FeedCache(),7,['players'=>['1'=>[['id'=>3,'minutes'=>90,'rating'=>7.8,'goals'=>2,'assists'=>0]],'2'=>[['id'=>9,'minutes'=>12,'rating'=>null,'goals'=>0,'assists'=>0]]]],1000);
-check($db->log,['INSERT','INSERT'],'full-time player stats: one upsert per player');
+$keep->invoke(new FeedCache(),7,['players'=>['1'=>[['id'=>3,'minutes'=>90,'rating'=>7.8,'goals'=>2,'assists'=>0]],'2'=>[['id'=>9,'minutes'=>12,'rating'=>null,'goals'=>0,'assists'=>0]]]],1000,1);
+check($db->log,['INSERT'],'full-time player stats: configured team only, one upsert per player');
 echo "$n feed cache checks passed\n";

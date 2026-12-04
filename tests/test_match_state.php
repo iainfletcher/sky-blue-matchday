@@ -36,6 +36,9 @@ check(array_column($a['events'],'observedAt')===[100,100,100],'initial event obs
 check(array_column($b['events'],'observedAt')===[100,100],'preserve first observation and remove corrected events');
 $c=M::annotateEvents($s,$b,300);check(array_column($c['events'],'observedAt')===[100,100,300],'reappearing event uses new observation time');
 check(array_keys(M::players($s))===[2,4,3,1],'votable players exclude unused bench');
+$both=$s;$both['lineups'][2]=['teamId'=>2,'active'=>[['id'=>201,'name'=>'Opponent']],'off'=>[],'dismissed'=>[]];
+check(array_keys(M::rateable($both,1))===[2,4,3,1],'only the configured team is rateable');
+check(M::rateable($both,0)===[]&&M::rateable($both,999)===[],'no team, or a team not in the fixture: nobody rateable (fails closed)');
 $plain=fn($m)=>M::plainText(M::safeMessage($m));
 check($plain('[USER=55]@Dave[/USER] get in [B]YES[/B]')==='@Dave get in YES','mention and bold become plain text');
 check($plain('[URL unfurl="true"]https://example.com/a[/URL]')==='https://example.com/a','XF 2.3 unfurl link keeps URL');

@@ -149,6 +149,17 @@ final class MatchState
         return $state;
     }
 
+    /**
+     * Players the forum rates: only the configured team (SBT doesn't rate the opposition).
+     * Team 0, or a team not in this fixture, gives nobody, so ratings stay closed rather than
+     * listing the wrong side.
+     */
+    public static function rateable(array $state, int $team): array
+    {
+        if ($team<=0) return [];
+        return array_filter(self::players($state), static fn($p)=>$p['teamId']===$team);
+    }
+
     public static function players(array $state): array
     {
         $out=[];

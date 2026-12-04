@@ -81,12 +81,16 @@ Using them costs no extra calls, only storage and UI. Other endpoints cost calls
 - **Tests.** 4 new match-state checks, 4 report checks, 1 feed-cache check (one upsert per player), and browser checks for sorting, the team toggle, unused substitutes and the held-back rating.
 - **Unverified:** whether the free plan returns `players` for the Championship, and whether API-Football's terms allow keeping their ratings indefinitely. The table holds only minutes, rating, goals and assists, but that is still their data. If the terms say no, drop the table and the report columns; the Players tab is unaffected.
 
+## 0.3.0: Coventry only for ratings (owner's decision)
+
+`MatchState::rateable($state,$team)` lists only `sbtMatchTeam`'s players. `Votes::open`, `Votes::summary`, vote validation in the controller, `FeedCache::keepPlayerStats` and the report all use it, or take the configured team. A vote for an opposition player is rejected server-side, not just hidden. Team 0, or a team not in the fixture, means nobody is rateable, so ratings stay closed rather than showing the wrong side. That ties ratings to team ID 1346 being right; it was already needed for fixture discovery. The report lost its team filter and Team column. Tests: `test_match_state.php` (rateable, fail-closed) and `test_free_first.php` (opposition-only line-up stays closed).
+
 ## Still open
 
 - **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.
 - **B12:** replay hides posts edited after the replay moment (documented).
 - **B13:** UI strings are not phrases.
-- **B15 (found 4 Dec while screenshotting):** the Ratings tab lists everyone who played for both teams (`MatchState::players`) in one flat list with no team label. The demo shows only Coventry's players, so it hides this. On SBT that means about 28 rows with Ipswich's players mixed in. Fix options: rate only the configured team (`sbtMatchTeam`), or group the rows under team headings. Owner to choose.
+- ~~B15~~ resolved (owner: "we don't rate opposition players"): ratings, votes, stored player stats and the report now cover the configured team only (`MatchState::rateable`). The live Players tab still shows both teams.
 - ~~B16~~ fixed in 0.3.0.
 - **Load:** every viewer costs a full XF bootstrap plus about 5 SELECTs every 5 seconds. That is fine for dozens of viewers. For hundreds, add a shared feed cache per thread and delay bucket.
 - **Free API plan:** current-season access and display rights are unverified. A free key and one `fixtures?ids=` call settles it.

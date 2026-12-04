@@ -6,7 +6,7 @@ final class FeedCache
     private $db;
     public function __construct() { $this->db = \XF::db(); }
 
-    public function refresh(int $fixture, string $key, int $now, int $archiveDays=2): void
+    public function refresh(int $fixture, string $key, int $now, int $archiveDays=2, int $team=0): void
     {
         if ($fixture<=0 || $key==='') return;
         // Every viewer hits this every 5 seconds: read first, and only write when a poll is actually due.
@@ -28,7 +28,7 @@ final class FeedCache
             $state=MatchState::annotateEvents(MatchState::project($rows[0]),$previous,$observed);
             $json=json_encode($state,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
             $this->db->query('INSERT INTO xf_sbt_match_snapshot (fixture_id,observed_at,payload) VALUES (?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload)',[$fixture,$observed,$json]);
-            if (in_array($state['status'],['FT','AET','PEN'],true)) $this->keepPlayerStats($fixture,$state,$observed);
+            if (in_array($state['status'],['FT','AET','PEN'],true)) $this->keepPlayerStats($fixture,$state,$observed,$team);
             $used=$provider->used($observed);
             $interval=PollBudget::interval($state['status'],$used,$observed,$state['kickoff'],isset($state['minute'])?(int)$state['minute']:null,isset($state['extra'])?(int)$state['extra']:null);
             $next=$interval===null?($used>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow($observed):2147483647):$observed+$interval;
@@ -49,9 +49,10 @@ final class FeedCache
     }
 
     /** Upserts at each terminal poll, so the 30-minute re-check can correct ratings. */
-    private function keepPlayerStats(int $fixture, array $state, int $observed): void
+    private function keepPlayerStats(int $fixture, array $state, int $observed, int $team): void
     {
-        foreach ($state['players'] ?? [] as $team => $players) {
+        // Only the rated team is kept (SBT doesn't rate the opposition).
+        foreach ([(string)$team=>$state['players'][(string)$team] ?? []] as $team => $players) {
             foreach ($players as $p) {
                 $this->db->query('INSERT INTO xf_sbt_match_player_stat (fixture_id,player_id,team_id,minutes,rating,goals,assists,observed_at) VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE team_id=VALUES(team_id),minutes=VALUES(minutes),rating=VALUES(rating),goals=VALUES(goals),assists=VALUES(assists),observed_at=VALUES(observed_at)',
                     [$fixture,(int)$p['id'],(int)$team,min(65535,(int)$p['minutes']),$p['rating'],min(255,(int)$p['goals']),min(255,(int)$p['assists']),$observed]);

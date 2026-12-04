@@ -39,7 +39,7 @@
 .sbt-report-table { overflow-x:auto; }
 .sbt-report-table table { border-collapse:collapse; width:100%; }
 .sbt-report-table th,.sbt-report-table td { padding:10px; border-bottom:1px solid var(--sbt-line); text-align:left; }
-.sbt-report-table td:nth-child(n+3),.sbt-report-table th:nth-child(n+3) { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sbt-report-table td:nth-child(n+2),.sbt-report-table th:nth-child(n+2) { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .sbt-report-filters { display:flex; flex-wrap:wrap; gap:8px; padding:12px; align-items:center; }
 .sbt-report-filters a[aria-current=page] { font-weight:bold; text-decoration:underline; }
 .sbt-event { display:grid; grid-template-columns:45px 1fr; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); font-size:13px; }
@@ -105,7 +105,7 @@
 </div>
 <section id="demo-report" class="sbt-md block-container" style="margin-top:16px;padding:12px">
 <h2>Community player ratings — example</h2><p>Illustrative historical ratings. Average match rating gives each game equal weight.</p>
-<div class="sbt-report-table"><table><thead><tr><th>Player</th><th>Team</th><th>Avg match / 10</th><th>Matches rated</th><th>Ratings</th><th>Vote-weighted / 10</th><th>Stats rating</th><th>Forum − stats</th><th>G</th><th>A</th></tr></thead><tbody><tr><td>Thomas-Asante</td><td>Coventry City</td><td>7.84</td><td>13</td><td>301</td><td>7.96</td><td>7.41</td><td>+0.43</td><td>6</td><td>2</td></tr><tr><td>Sakamoto</td><td>Coventry City</td><td>7.51</td><td>13</td><td>276</td><td>7.58</td><td>7.22</td><td>+0.29</td><td>3</td><td>4</td></tr><tr><td>Rushworth</td><td>Coventry City</td><td>7.12</td><td>13</td><td>254</td><td>7.20</td><td>6.94</td><td>+0.18</td><td>0</td><td>0</td></tr></tbody></table></div></section> </main><script>(function () {
+<div class="sbt-report-table"><table><thead><tr><th>Player</th><th>Avg match / 10</th><th>Matches rated</th><th>Ratings</th><th>Vote-weighted / 10</th><th>Stats rating</th><th>Forum − stats</th><th>G</th><th>A</th></tr></thead><tbody><tr><td>Thomas-Asante</td><td>7.84</td><td>13</td><td>301</td><td>7.96</td><td>7.41</td><td>+0.43</td><td>6</td><td>2</td></tr><tr><td>Sakamoto</td><td>7.51</td><td>13</td><td>276</td><td>7.58</td><td>7.22</td><td>+0.29</td><td>3</td><td>4</td></tr><tr><td>Rushworth</td><td>7.12</td><td>13</td><td>254</td><td>7.20</td><td>6.94</td><td>+0.18</td><td>0</td><td>0</td></tr></tbody></table></div></section> </main><script>(function () {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
