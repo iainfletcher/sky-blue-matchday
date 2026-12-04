@@ -1,0 +1,43 @@
+<?php
+namespace Sbt\Matchday\Service;
+
+final class Votes
+{
+    private $db;
+    public function __construct() { $this->db=\XF::db(); }
+
+    /** The final score must already be visible at the maximum delay before votes open. */
+    public static function open(?array $snapshot): bool
+    {
+        return $snapshot && in_array($snapshot['state']['status']??'', ['FT','AET','PEN'], true) && count(MatchState::players($snapshot['state']))>0;
+    }
+
+    public function summary(int $thread,int $fixture,int $user,array $snapshot,bool $canVote): array
+    {
+        $players=MatchState::players($snapshot['state']);
+        foreach ($players as &$p) $p+=['average'=>null,'count'=>0,'mine'=>null,'motm'=>0,'myMotm'=>false];
+        unset($p);
+        $rows=$this->db->fetchAll('SELECT player_id,AVG(rating) AS average,COUNT(*) AS count,MAX(CASE WHEN user_id=? THEN rating ELSE NULL END) AS mine FROM xf_sbt_match_rating WHERE thread_id=? AND fixture_id=? GROUP BY player_id',[$user,$thread,$fixture]);
+        foreach ($rows as $r) {
+            $id=(int)$r['player_id']; if (!isset($players[$id])) continue;
+            $players[$id]['average']=round((float)$r['average'],1);
+            $players[$id]['count']=(int)$r['count'];
+            $players[$id]['mine']=$r['mine']===null?null:(int)$r['mine'];
+        }
+        $rows=$this->db->fetchAll('SELECT player_id,COUNT(*) AS count,MAX(CASE WHEN user_id=? THEN 1 ELSE 0 END) AS mine FROM xf_sbt_match_motm WHERE thread_id=? AND fixture_id=? GROUP BY player_id',[$user,$thread,$fixture]);
+        foreach ($rows as $r) {
+            $id=(int)$r['player_id']; if (!isset($players[$id])) continue;
+            $players[$id]['motm']=(int)$r['count']; $players[$id]['myMotm']=(bool)$r['mine'];
+        }
+        return ['open'=>true,'canVote'=>$canVote,'players'=>array_values($players)];
+    }
+
+    public function save(int $thread,int $fixture,int $user,int $player,string $kind,int $rating): void
+    {
+        if ($kind==='rating' && $rating>=1 && $rating<=10) {
+            $this->db->query('INSERT INTO xf_sbt_match_rating (thread_id,fixture_id,user_id,player_id,rating) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE rating=VALUES(rating)',[$thread,$fixture,$user,$player,$rating]);
+        } elseif ($kind==='motm') {
+            $this->db->query('INSERT INTO xf_sbt_match_motm (thread_id,fixture_id,user_id,player_id) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE player_id=VALUES(player_id)',[$thread,$fixture,$user,$player]);
+        } else throw new \InvalidArgumentException('Invalid vote');
+    }
+}

@@ -8,13 +8,15 @@
     <div><strong>Matchday Live</strong><div class="sbt-muted">Sky Blues Talk · live discussion</div></div>
     <label>Broadcast delay <select data-role="delay" class="input"><option value="0">Live</option><option value="15">15 sec</option><option value="30">30 sec</option><option value="45">45 sec</option><option value="60">60 sec</option><option value="90">90 sec</option><option value="120">120 sec</option><option value="180">180 sec</option></select></label>
     <button type="button" class="button" data-role="pause" aria-pressed="false">Pause</button>
+    <button type="button" class="button" data-role="replay-toggle" aria-pressed="false">Replay</button>
+    <div data-role="replay-controls" hidden><label>Replay time <input type="range" data-role="replay-range" step="1" min="0" max="0" value="0" /></label><span class="sbt-muted" data-role="replay-label"></span></div>
   </div>
   <p class="sbt-notice">Delay applies only inside this centre, not ordinary threads, alerts or other pages. Provider latency is additional. <a href="{{ link('threads', $thread) }}">Open normal thread (may contain spoilers)</a>.</p>
   <div class="sbt-layout">
     <section class="block-container sbt-panel" aria-label="Match information">
       <div class="sbt-score" data-role="score">Waiting for delayed match data…</div>
       <div class="sbt-tabs" role="group" aria-label="Match information tabs">
-        <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button>
+        <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button><button type="button" data-tab="ratings" aria-pressed="false">Ratings</button>
       </div>
       <div data-role="details" class="sbt-details">Data appears here when available.</div>
       <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking.</div>
@@ -35,6 +37,7 @@
 <div class="sbt-compose sbt-muted">Sign in with permission to reply to join the discussion.</div>
 </xf:if>
       
+      <xf:form action="{{ link('sbt-matchday/vote', null, {'thread_id': $thread.thread_id}) }}" data-role="vote-form" class="sbt-vote-form" style="display:none"></xf:form>
       <noscript><p class="sbt-notice">JavaScript is needed for live updates. The normal thread is available above.</p></noscript>
     </section>
   </div>
@@ -82,5 +85,13 @@
 .sbt-send { display:flex; justify-content:space-between; gap:8px; align-items:center; }
 .sbt-send span { font-size:12px; }
 @media(max-width:750px) { .sbt-layout { grid-template-columns:1fr; } .sbt-messages { height:340px; } .sbt-details { max-height:520px; } .sbt-controls { gap:8px; } }
+
+.sbt-post.sbt-marker { border-left:3px solid var(--sbt-blue); background:rgba(118,197,237,.12); }
+.sbt-rating { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); }
+.sbt-rating > div { flex:1; min-width:130px; }
+.sbt-rating select { width:auto; }
+.sbt-controls [hidden],.sbt-compose[hidden] { display:none!important; }
+.sbt-controls input[type=range] { max-width:100%; }
+.sbt-vote-form { display:none!important; }
 ]]></template>
 </templates>

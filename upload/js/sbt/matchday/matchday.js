@@ -12,15 +12,35 @@
     const get = r => root.querySelector(`[data-role="${r}"]`);
     const delay = get('delay'), pause = get('pause'), score = get('score'), details = get('details'), messages = get('messages'), status = get('status');
     try { const saved = localStorage.getItem(prefs); if ([...delay.options].some(o=>o.value===saved)) delay.value=saved; } catch(e) {}
-    let generation=0, timer=null, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null;
-    function blank() { state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
+    let generation=0, timer=null, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, votes=null;
+    const replayToggle=get('replay-toggle'), replayRange=get('replay-range'), replayControls=get('replay-controls'), replayLabel=get('replay-label');
+    const composer=root.querySelector('form.sbt-compose');
+    function blank() { votes=null; state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
     function renderMatch() {
       if(!state) return;
       const {home,away}=state.teams;
       const line=el('div','sbt-scoreline'); line.append(el('span','',home.name),el('strong','',`${show(home.score)} – ${show(away.score)}`),el('span','',away.name));
       score.replaceChildren(line,el('div','sbt-match-clock',`${statuses[state.status] || state.status} ${minute(state.minute,state.extra)}`));
       details.replaceChildren();
-      if(tab==='events') {
+      if(tab==='ratings') {
+        if(!votes || !votes.open || replay) { details.append(el('p','sbt-muted','Community ratings open after full-time and the maximum broadcast delay.'));return; }
+        for(const p of votes.players){
+          const row=el('div','sbt-rating'),info=el('div');
+          info.append(el('strong','',p.name),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+p.count+' votes'),el('div','sbt-muted',p.motm+' MOTM votes'));
+          row.append(info);
+          if(votes.canVote){
+            const select=el('select','input'); select.setAttribute('aria-label','Rating for '+p.name);
+            const placeholder=el('option','','Rate');placeholder.value='';select.append(placeholder);
+            for(let i=1;i<=10;i++){const o=el('option','',String(i));o.value=i;select.append(o);}
+            select.value=p.mine==null?'':String(p.mine);
+            select.addEventListener('change',()=>{if(select.value)submitVote(p.id,'rating',Number(select.value),select);});
+            const motm=el('button','button',p.myMotm?'Your MOTM':'MOTM');motm.type='button';motm.disabled=!!p.myMotm;
+            motm.addEventListener('click',()=>submitVote(p.id,'motm',0,motm));
+            row.append(select,motm);
+          }
+          details.append(row);
+        }
+      } else if(tab==='events') {
         if(!state.events.length) details.append(el('p','sbt-muted','No match events available.'));
         [...state.events].reverse().forEach(e=>{const item=el('div','sbt-event'), info=el('div'); info.append(el('strong','',`${e.type==='subst'?'Substitution':e.detail || e.type} · ${e.team}`),el('div','',e.type==='subst'?`${e.other || '?'} on · ${e.player || '?'} off`:[e.player,e.other].filter(Boolean).join(' · '))); item.append(el('strong','',minute(e.minute,e.extra)),info); details.append(item);});
       } else if(tab==='stats') {
@@ -41,34 +61,74 @@
       const signature=JSON.stringify(posts); if(signature===lastPosts)return;lastPosts=signature;
       const follow=messages.scrollHeight-messages.scrollTop-messages.clientHeight<60 || !messages.childElementCount;
       const oldTop=messages.scrollTop;messages.replaceChildren();
-      posts.forEach(p=>{const row=el('article','sbt-post'),head=el('div','sbt-post-head');head.append(el('strong','',p.author),el('time','sbt-muted',clock(p.time)));row.append(head,el('div','sbt-post-text',p.text));messages.append(row);});
+      posts.forEach(p=>{const row=el('article',p.marker?'sbt-post sbt-marker':'sbt-post'),head=el('div','sbt-post-head');head.append(el('strong','',p.author),el('time','sbt-muted',clock(p.time)));row.append(head,el('div','sbt-post-text',p.text));messages.append(row);});
       if(!posts.length) messages.append(el('p','sbt-muted','No eligible posts yet.'));
       messages.scrollTop=follow?messages.scrollHeight:oldTop;
     }
+    async function submitVote(player,kind,rating,control) {
+      if(replay || !votes || !votes.canVote) return;
+      control.disabled=true;
+      try {
+        if(demoProvider){const p=votes.players.find(x=>x.id===player);if(kind==='rating'){p.mine=rating;p.average=rating;p.count=1;}else{votes.players.forEach(x=>{x.myMotm=x.id===player;x.motm=x.myMotm?1:0;});}renderMatch();return;}
+        const form=get('vote-form');if(!form)throw Error('vote form unavailable');
+        const fd=new FormData(form);fd.set('player_id',player);fd.set('kind',kind);fd.set('rating',rating);fd.set('_xfResponseType','json');
+        const res=await fetch(form.action,{method:'POST',body:fd,credentials:'same-origin',redirect:'manual',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
+        if(!res.ok || !(await res.json()).saved)throw Error('vote not confirmed');
+        restart(false);
+      } catch(e){status.textContent='Vote not confirmed · try again';}
+      finally {control.disabled=false;}
+    }
+
+    function mergeEvents(data) {
+      const posts=data.posts.filter(p=>p.time<=data.cutoff);
+      const floor=posts.length>=40?posts[0].time:0;
+      const markers=(data.snapshot?.state.events||[]).filter(e=>['goal','card','subst','var'].includes(String(e.type).toLowerCase())).map((e,i)=>({
+        id:'event-'+i,marker:true,author:'Match event · '+minute(e.minute,e.extra),
+        time:e.observedAt??data.snapshot.observedAt,
+        text:(e.type==='subst'?e.other+' on · '+e.player+' off':(e.detail||e.type)+' · '+e.player)+' · '+e.team
+      })).filter(e=>e.time<=data.cutoff && e.time>=floor);
+      return posts.concat(markers).sort((a,b)=>a.time-b.time);
+    }
+
+    function updateReplay(data) {
+      replayStart=Number(data.replayStart??data.cutoff);replayEnd=Number(data.replayEnd??data.cutoff);
+      if(replay){replay=Number(data.replay)||Math.min(replay,replayEnd);replayRange.min=String(replayStart);replayRange.max=String(replayEnd);replayRange.value=String(replay);replayLabel.textContent=new Date(replay*1000).toLocaleString();}
+      replayToggle.disabled=replayEnd<=replayStart;
+      replayControls.hidden=!replay;
+      if(composer)composer.hidden=!!replay;
+      replayToggle.textContent=replay?'Return to live':'Replay';replayToggle.setAttribute('aria-pressed',String(!!replay));
+    }
+
     async function tick() {
       if(paused || document.hidden) return;
       const epoch=generation, requested=Number(delay.value); abort=new AbortController();
       try {
         let data;
-        if(demoProvider) data=await demoProvider(requested);
-        else {const res=await fetch(urlWith(root.dataset.feed,{delay:requested,_xfResponseType:'json'}),{credentials:'same-origin',cache:'no-store',signal:abort.signal});if(!res.ok)throw Error('feed');data=(await res.json()).matchday;}
+        if(demoProvider) data=await demoProvider(requested,replay);
+        else {const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,_xfResponseType:'json'}),{credentials:'same-origin',cache:'no-store',signal:abort.signal});if(!res.ok)throw Error('feed');data=(await res.json()).matchday;}
         if(epoch!==generation || paused || !data || Number(data.delay)!==requested || Number(data.threadId)!==Number(root.dataset.thread)) return;
         if(lastFixture!==null && lastFixture!==data.fixtureId) blank();lastFixture=data.fixtureId;
-        if(data.snapshot && data.snapshot.observedAt<=data.cutoff) { if(lastSnapshot!==data.snapshot.observedAt){state=data.snapshot.state;lastSnapshot=data.snapshot.observedAt;renderMatch();} }
-        else {state=null;lastSnapshot=null;score.textContent='Waiting for delayed match data…';details.textContent='No eligible provider snapshot yet.';}
-        renderPosts(data.posts.filter(p=>p.time<=data.cutoff));
+        updateReplay(data);
+        const voteChanged=JSON.stringify(votes)!==JSON.stringify(data.votes??null);
+        votes=data.votes??null;
+        if(data.snapshot && data.snapshot.observedAt<=data.cutoff) { if(lastSnapshot!==data.snapshot.observedAt || (tab==='ratings'&&voteChanged)){state=data.snapshot.state;lastSnapshot=data.snapshot.observedAt;renderMatch();} }
+        else {state=null;lastSnapshot=null;score.textContent=data.dataEnabled===false?'Chat-only mode':'Waiting for delayed match data…';details.textContent=data.dataEnabled===false?'Live discussion is available without a football data subscription.':'No eligible provider snapshot yet.';}
+        renderPosts(mergeEvents(data));
         const age=data.snapshot?Math.max(0,data.cutoff-data.snapshot.observedAt):null;
-        status.textContent=(requested?`${requested}s delayed`:'Live')+(age!==null&&age>180?' · match data may be stale':'')+' · '+clock(data.cutoff);
+        status.textContent=(replay?'Replay · ': '')+(requested?`${requested}s delayed`:'Live')+(age!==null&&age>180?' · match data may be stale':'')+' · '+clock(data.cutoff);
       } catch(e) { if(epoch===generation && !paused && e.name!=='AbortError')status.textContent='Connection lost · retrying'; }
       finally { if(epoch===generation&&!paused&&!document.hidden)timer=setTimeout(tick,5000); }
     }
     function restart(clear) {generation++;clearTimeout(timer);if(abort)abort.abort();if(clear)blank();if(!paused&&!document.hidden)tick();}
-    delay.addEventListener('change',()=>{try{localStorage.setItem(prefs,delay.value);}catch(e){};status.textContent='Resynchronising…';restart(true);});
+    replayToggle.addEventListener('click',()=>{replay=replay?0:replayEnd;replayControls.hidden=!replay;if(composer)composer.hidden=!!replay;restart(true);});
+    replayRange.addEventListener('input',()=>{replayLabel.textContent=new Date(Number(replayRange.value)*1000).toLocaleString();});
+    replayRange.addEventListener('change',()=>{replay=Number(replayRange.value);restart(true);});
+    delay.addEventListener('change',()=>{replay=0;try{localStorage.setItem(prefs,delay.value);}catch(e){};status.textContent='Resynchronising…';restart(true);});
     pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(paused));status.textContent=paused?'Paused':'Reconnecting…';restart(false);});
     document.addEventListener('visibilitychange',()=>restart(false));
     root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();}));
     const form=root.querySelector('form.sbt-compose');
-    if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]'),field=form.querySelector('textarea'),reply=get('reply-status');if(button.disabled||!field.value.trim())return;button.disabled=true;reply.textContent='Sending…';
+    if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]'),field=form.querySelector('textarea'),reply=get('reply-status');if(replay||button.disabled||!field.value.trim())return;button.disabled=true;reply.textContent='Sending…';
       try{if(demoProvider){reply.textContent='Demo only — no post sent.';return;}const fd=new FormData(form);fd.set('_xfResponseType','json');const res=await fetch(form.action,{method:'POST',body:fd,credentials:'same-origin',redirect:'manual',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
         if(res.type==='opaqueredirect'){reply.textContent='Submission redirected; check the thread before retrying.';return;}
         const json=await res.json();if(res.ok&&(json.status==='ok'||json.redirect)&&!json.errors){field.value='';reply.textContent='Submitted. It will appear after your delay if approved.';if(!paused)restart(false);}else{reply.textContent='Reply not confirmed. Use the normal thread if a CAPTCHA or validation step is required.';}

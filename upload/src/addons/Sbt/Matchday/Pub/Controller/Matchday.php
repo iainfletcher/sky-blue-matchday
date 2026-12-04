@@ -5,6 +5,7 @@ use XF\Pub\Controller\AbstractController;
 use Sbt\Matchday\Service\FeedCache;
 use Sbt\Matchday\Service\MatchState;
 use Sbt\Matchday\Service\FixtureCatalog;
+use Sbt\Matchday\Service\Votes;
 
 class Matchday extends AbstractController
 {
@@ -28,6 +29,36 @@ class Matchday extends AbstractController
             'canReply'=>\XF::visitor()->user_id && $thread->canReply()]);
     }
 
+    private function canVote($thread): bool
+    {
+        $visitor=\XF::visitor();
+        return (bool)$visitor->user_id && !$visitor->is_banned && $thread->canView();
+    }
+
+    public function actionVote()
+    {
+        $this->assertPostOnly(); // XF's public controller also enforces CSRF.
+        $this->setResponseType('json');
+        header('Cache-Control: private, no-store, max-age=0');
+        $thread=$this->configuredThread();
+        if (!$thread || !$this->canVote($thread)) return $this->noPermission();
+        $now=time();
+        // No provider call on write. Only previously mapped fixtures can be voted on.
+        $fixture=(int)$this->options()->sbtMatchThread===(int)$thread->thread_id
+            ? (int)$this->options()->sbtMatchFixture
+            : (int)\XF::db()->fetchOne('SELECT fixture_id FROM xf_sbt_match_thread WHERE thread_id=?',$thread->thread_id);
+        if (!$fixture || trim((string)$this->options()->sbtMatchApiKey)==='') return $this->noPermission();
+        $snapshot=(new FeedCache())->at($fixture,$now-180);
+        if (!Votes::open($snapshot)) return $this->noPermission();
+        $player=$this->filter('player_id','uint');
+        $kind=$this->filter('kind','str'); $rating=$this->filter('rating','uint');
+        if (!isset(MatchState::players($snapshot['state'])[$player]) || !in_array($kind,['rating','motm'],true) || ($kind==='rating' && ($rating<1 || $rating>10))) return $this->error('Invalid vote');
+        (new Votes())->save((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$player,$kind,$rating);
+        $reply=$this->view('Sbt\\Matchday:Vote','',[]);
+        $reply->setJsonParams(['saved'=>true]);
+        return $reply;
+    }
+
     public function actionFeed()
     {
         $this->setResponseType('json');
@@ -39,9 +70,23 @@ class Matchday extends AbstractController
         $key=trim((string)$this->options()->sbtMatchApiKey);
         $fixture=(new FixtureCatalog())->resolve($thread,$this->options(),$key,$now);
         $cache = new FeedCache();
-        $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays);
-        $cutoff = $delay ? $cutoff : time();
-        $snapshot = $cache->at($fixture, $cutoff);
+        $replay=$this->filter('replay','uint');
+        if (!$replay) $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays);
+        $liveCutoff=$delay?$cutoff:time();
+        // Turning off data also suppresses cached data immediately.
+        $latest=$key!==''?$cache->at($fixture,$liveCutoff):null;
+        $start=(int)$thread->post_date;
+        if (!empty($latest['state']['kickoff'])) $start=max($start,(int)$latest['state']['kickoff']-3600);
+        $end=$liveCutoff;
+        if (in_array($latest['state']['status']??'',['FT','AET','PEN'],true)) $end=min($end,(int)$latest['observedAt']+1800);
+        $start=min($start,$end);
+        $cutoff=$replay?max($start,min($replay,$end)):$liveCutoff;
+        $snapshot=$key!==''?$cache->at($fixture,$cutoff):null;
+        $votes=null;
+        if (!$replay && $key!=='' && $fixture && Votes::open($latest)) {
+            $safeFinal=$cache->at($fixture,min($cutoff,time()-180));
+            if (Votes::open($safeFinal)) $votes=(new Votes())->summary((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$safeFinal,$this->canVote($thread));
+        }
         $posts = $this->finder('XF:Post')->where('thread_id',$thread->thread_id)
             ->where('message_state','visible')->where('post_date','<=',$cutoff)
             ->where('last_edit_date','<=',$cutoff)->order('post_date','DESC')->order('post_id','DESC')->limit(100)->fetch();
@@ -56,7 +101,7 @@ class Matchday extends AbstractController
         }
         $reply = $this->view('Sbt\\Matchday:Feed','',[]);
         $reply->setJsonParams(['matchday'=>['threadId'=>(int)$thread->thread_id,'fixtureId'=>$fixture,'delay'=>$delay,
-            'cutoff'=>$cutoff,'snapshot'=>$snapshot,'posts'=>array_reverse($messages)]]);
+            'cutoff'=>$cutoff,'snapshot'=>$snapshot,'posts'=>array_reverse($messages),'dataEnabled'=>$key!==''&&$fixture>0,'replay'=>$replay?$cutoff:0,'replayStart'=>$start,'replayEnd'=>$end,'votes'=>$votes]]);
         return $reply;
     }
 }
