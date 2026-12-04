@@ -1,6 +1,6 @@
 # Plan: work alongside the forum's Player Ratings threads
 
-Branch `claude/ratings-thread-integration`. Status: **plan only, nothing built**. The owner's answers to section 6 come first.
+Branch `claude/ratings-thread-integration`. Status: **being built.** The owner answered section 6 on 4 Dec 2026: latest counts; **no half marks**; partial ballots count; no closing time; nicknames yes; no private path. Built so far: step 1 (the parser, `Service/Ballot.php`, `tests/test_ballot.php`).
 
 ## 1. What the forum already does (checked 4 Dec 2026, public pages only)
 
@@ -131,6 +131,14 @@ The community splits, and neither set of numbers is complete. The thread is the 
 4. **Late ballots: is there a closing time?** I recommend **none**, matching the thread. Offer a cutoff (e.g. 7 days) as an option, off by default.
 5. **Nicknames.** I recommend seeding an editable list from usage (BTA, MvE, Saka?).
 6. **Keep a centre-only rating path for people who don't want to post?** I recommend **no**. That's the split we're removing.
+
+**Answers (4 Dec 2026):**
+1. Latest counts, applied per player and to MOTM separately, so a later "Pinnock was MOTM" doesn't wipe an earlier full ballot.
+2. No half marks: a "6.5/10" line is ignored; the rest of that ballot counts.
+3. Partial ballots count.
+4. No closing time.
+5. Nicknames yes. Defaults seeded from real posts: BTA, MvE, JDS, Tats, Gus, and **Ogbo = Gboho** (not Onyeka).
+6. No private path.
 
 ## 7. Risks and unknowns
 
