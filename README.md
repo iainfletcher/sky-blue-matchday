@@ -58,7 +58,7 @@ python3 tests/check_package.py
 python3 package.py
 ```
 
-Open `demo.html` in a browser (fictional data; no API calls). Use delay, replay and Preview full-time for ratings. To run browser checks, install Playwright (`python3 -m pip install playwright; python3 -m playwright install chromium`), then `python3 tests/test_browser.py` and `python3 tests/test_feed_client.py` (the second drives the real network path against a fake XF 2.3 that rejects requests without a CSRF token). If Chromium is already installed elsewhere, set `CHROMIUM_PATH`. No proprietary XenForo code included.
+Open `demo.html` in a browser (no API calls; line-ups and goals from Coventry City 2-0 Ipswich Town, 1 Dec 2026, with the substitution, chat, stats and ratings invented). Use delay, replay and Preview full-time for ratings. To run browser checks, install Playwright (`python3 -m pip install playwright; python3 -m playwright install chromium`), then `python3 tests/test_browser.py` and `python3 tests/test_feed_client.py` (the second drives the real network path against a fake XF 2.3 that rejects requests without a CSRF token). If Chromium is already installed elsewhere, set `CHROMIUM_PATH`. No proprietary XenForo code included.
 
 ## Staging acceptance (required before production)
 
