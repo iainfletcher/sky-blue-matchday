@@ -1,0 +1,173 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sky Blue Matchday — demo</title><style>body{background:#eef2f5;color:#17334a;font:15px/1.5 system-ui,sans-serif;margin:0}.shell{max-width:1120px;margin:0 auto;padding:20px}header{background:#163d59;color:#fff;padding:18px 22px;font-weight:800;letter-spacing:.03em}.demo-banner{background:#fff5d4;color:#6b4b08;padding:10px 13px;border-radius:6px;font-size:13px}.block-container{background:white;border:1px solid #dbe3ea;border-radius:9px}.button{border:1px solid #c8d4dd;border-radius:6px;background:#f4f7fa;color:#163d59;padding:8px 14px;font:inherit;cursor:pointer}.button--primary{background:#17668e;color:white;border-color:#17668e}.input{border:1px solid #c6d4df;border-radius:5px;background:white;color:#17334a;padding:7px;font:inherit}a{color:#17668e}h1{font-size:24px;margin:12px 0}.sbt-md { --sbt-blue:#76c5ed; --sbt-ink:#102f48; --sbt-line:rgba(130,150,170,.28); }
+.sbt-md * { box-sizing:border-box; }
+.sbt-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px; }
+.sbt-controls > div { flex:1; min-width:150px; }
+.sbt-controls label { display:flex; gap:8px; align-items:center; font-size:13px; }
+.sbt-controls select { width:auto; min-width:80px; }
+.sbt-muted { opacity:.75; font-size:12px; }
+.sbt-notice { font-size:12px; padding:8px 12px; border-left:3px solid var(--sbt-blue); }
+.sbt-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:12px; align-items:start; }
+.sbt-panel { overflow:hidden; min-width:0; }
+.sbt-score { background:#123650; color:#fff; text-align:center; padding:20px 12px; min-height:100px; }
+.sbt-scoreline { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; font-weight:700; }
+.sbt-scoreline strong { font-size:30px; white-space:nowrap; }
+.sbt-match-clock { color:#b4e6ff; font-size:12px; margin-top:10px; }
+.sbt-tabs { display:flex; border-bottom:1px solid var(--sbt-line); }
+.sbt-tabs button { flex:1; border:0; background:transparent; color:inherit; cursor:pointer; padding:13px 5px; border-bottom:3px solid transparent; font:inherit; }
+.sbt-tabs button[aria-pressed=true] { border-bottom-color:var(--sbt-blue); font-weight:bold; }
+.sbt-details { padding:12px; max-height:610px; overflow:auto; }
+.sbt-credit { padding:9px 12px; border-top:1px solid var(--sbt-line); }
+.sbt-pitch { background:#205b43; color:white; border-radius:8px; padding:12px 4px; margin:8px 0; display:grid; gap:16px; border:2px solid #b4d3c2; }
+.sbt-pitch-row { display:flex; justify-content:space-around; gap:3px; }
+.sbt-player { flex:1; max-width:120px; min-width:0; text-align:center; font-size:11px; overflow-wrap:anywhere; }
+.sbt-shirt { display:inline-flex; align-items:center; justify-content:center; position:relative; border-radius:50%; width:30px; height:30px; background:var(--sbt-blue); color:var(--sbt-ink); font-weight:700; margin-bottom:4px; }
+.sbt-card { display:inline-block; background:#f4d34c; color:#222; padding:1px 4px; font-size:10px; border-radius:2px; margin-left:2px; }
+.sbt-player-sub { color:#c9fbd0; font-weight:bold; }
+.sbt-team-pick { width:100%; padding:8px; margin-bottom:8px; }
+.sbt-event { display:grid; grid-template-columns:45px 1fr; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); font-size:13px; }
+.sbt-event strong { display:block; }
+.sbt-stat { padding:7px 0; }
+.sbt-stat-label { display:flex; justify-content:space-between; gap:6px; font-size:13px; }
+.sbt-stat-track { display:flex; gap:3px; height:6px; margin-top:5px; background:var(--sbt-line); border-radius:3px; overflow:hidden; }
+.sbt-stat-track span:first-child { background:var(--sbt-blue); } .sbt-stat-track span:last-child { background:#daa563; }
+.sbt-chat-head { padding:14px; border-bottom:1px solid var(--sbt-line); display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+.sbt-messages { height:460px; overflow-y:auto; overscroll-behavior:contain; padding:0 12px; }
+.sbt-post { padding:10px 0; border-bottom:1px solid var(--sbt-line); }
+.sbt-post-head { display:flex; justify-content:space-between; gap:8px; font-size:12px; }
+.sbt-post-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; margin-top:4px; }
+.sbt-compose { border-top:1px solid var(--sbt-line); padding:12px; }
+.sbt-compose textarea { display:block; width:100%; resize:vertical; margin:6px 0; }
+.sbt-send { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.sbt-send span { font-size:12px; }
+@media(max-width:750px) { .sbt-layout { grid-template-columns:1fr; } .sbt-messages { height:340px; } .sbt-details { max-height:520px; } .sbt-controls { gap:8px; } }
+</style><header>SKY BLUE MATCHDAY · CONCEPT DEMO</header><main class="shell"><div class="demo-banner">Fictional match snapshot. No live data or forum connection. Try 0, 30 or 90 seconds delay to see the score, chat and line-up change.</div><h1>Matchday centre</h1>
+
+
+<div class="sbt-md" data-sbt-matchday="demo" data-thread="42" data-feed="#">
+  <div class="sbt-controls block-container">
+    <div><strong>Matchday Live</strong><div class="sbt-muted">Sky Blues Talk · live discussion</div></div>
+    <label>Broadcast delay <select data-role="delay" class="input"><option value="0">Live</option><option value="15">15 sec</option><option value="30">30 sec</option><option value="45">45 sec</option><option value="60">60 sec</option><option value="90">90 sec</option><option value="120">120 sec</option><option value="180">180 sec</option></select></label>
+    <button type="button" class="button" data-role="pause" aria-pressed="false">Pause</button>
+  </div>
+  <p class="sbt-notice">Delay applies only inside this centre, not ordinary threads, alerts or other pages. Provider latency is additional. <a href="#">Open normal thread (may contain spoilers)</a>.</p>
+  <div class="sbt-layout">
+    <section class="block-container sbt-panel" aria-label="Match information">
+      <div class="sbt-score" data-role="score">Waiting for delayed match data…</div>
+      <div class="sbt-tabs" role="group" aria-label="Match information tabs">
+        <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button>
+      </div>
+      <div data-role="details" class="sbt-details">Data appears here when available.</div>
+      <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking.</div>
+    </section>
+    <section class="block-container sbt-panel sbt-chat" aria-label="Match discussion">
+      <div class="sbt-chat-head"><strong>Live discussion</strong><span class="sbt-muted" data-role="status" role="status">Connecting…</span></div>
+      <div class="sbt-messages" data-role="messages" tabindex="0" aria-label="Latest visible posts"></div>
+      
+        <form class="sbt-compose" action="#">
+          <label for="sbt-match-message" class="sbt-muted">Reply to the original match thread</label>
+          <textarea id="sbt-match-message" name="message" class="input" rows="2" required="required" placeholder="Come on City!"></textarea>
+          
+          <div class="sbt-send"><span data-role="reply-status" role="status"></span><button type="submit" class="button button--primary">Send</button></div>
+        </form>
+      
+      <noscript><p class="sbt-notice">JavaScript is needed for live updates. The normal thread is available above.</p></noscript>
+    </section>
+  </div>
+</div>
+</main><script>(function () {
+  'use strict';
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
+  const show = (v) => v == null ? '—' : String(v);
+  const clock = (t) => new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const statuses = {NS:'Not started',TBD:'Kick-off TBC','1H':'First half',HT:'Half-time','2H':'Second half',ET:'Extra time',BT:'Break',P:'Penalties',FT:'Full-time',AET:'After extra time',PEN:'After penalties',PST:'Postponed',CANC:'Cancelled',SUSP:'Suspended',INT:'Interrupted',ABD:'Abandoned'};
+  const prefs = 'sbt-matchday-delay';
+  function urlWith(base, params) { const u = new URL(base, location.href); u.search += (u.search ? '&' : '?') + new URLSearchParams(params).toString(); return u; }
+  function mount(root, demoProvider) {
+    if(root.dataset.mounted) return; root.dataset.mounted='1';
+    const get = r => root.querySelector(`[data-role="${r}"]`);
+    const delay = get('delay'), pause = get('pause'), score = get('score'), details = get('details'), messages = get('messages'), status = get('status');
+    try { const saved = localStorage.getItem(prefs); if ([...delay.options].some(o=>o.value===saved)) delay.value=saved; } catch(e) {}
+    let generation=0, timer=null, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null;
+    function blank() { state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
+    function renderMatch() {
+      if(!state) return;
+      const {home,away}=state.teams;
+      const line=el('div','sbt-scoreline'); line.append(el('span','',home.name),el('strong','',`${show(home.score)} – ${show(away.score)}`),el('span','',away.name));
+      score.replaceChildren(line,el('div','sbt-match-clock',`${statuses[state.status] || state.status} ${minute(state.minute,state.extra)}`));
+      details.replaceChildren();
+      if(tab==='events') {
+        if(!state.events.length) details.append(el('p','sbt-muted','No match events available.'));
+        [...state.events].reverse().forEach(e=>{const item=el('div','sbt-event'), info=el('div'); info.append(el('strong','',`${e.type==='subst'?'Substitution':e.detail || e.type} · ${e.team}`),el('div','',e.type==='subst'?`${e.other || '?'} on · ${e.player || '?'} off`:[e.player,e.other].filter(Boolean).join(' · '))); item.append(el('strong','',minute(e.minute,e.extra)),info); details.append(item);});
+      } else if(tab==='stats') {
+        if(!Object.keys(state.stats).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
+        Object.entries(state.stats).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
+      } else {
+        const pick=el('select','input sbt-team-pick');pick.setAttribute('aria-label','Select team line-up');[home,away].forEach(t=>{const o=el('option','',t.name);o.value=t.id;pick.append(o);});
+        if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
+        pick.value=selectedTeam;pick.addEventListener('change',()=>{selectedTeam=Number(pick.value);renderMatch();});details.append(pick);
+        const l=state.lineups[selectedTeam];if(!l){details.append(el('p','sbt-muted','Line-up not available yet.'));return;}
+        details.append(el('div','sbt-muted',`Starting formation ${l.formation || 'unknown'} · ${l.active.length} listed on pitch${l.uncertain?' · incomplete substitution data':''}`));
+        const rows=new Map();l.active.forEach(p=>{const parts=String(p.grid||'').split(':');const row=Number(parts[0])||99;const col=Number(parts[1])||99;if(!rows.has(row)) rows.set(row,[]);rows.get(row).push({p,col});});
+        const pitch=el('div','sbt-pitch');[...rows.entries()].sort((a,b)=>b[0]-a[0]).forEach(([row,players])=>{const r=el('div','sbt-pitch-row');players.sort((a,b)=>a.col-b.col).forEach(({p})=>{const cell=el('div','sbt-player'),shirt=el('div','sbt-shirt',show(p.number)),name=el('div','',p.name);if(p.yellow)name.append(el('span','sbt-card','YC'));if(p.sub)name.append(el('span','sbt-player-sub',' ↑'));cell.append(shirt,name);r.append(cell);});pitch.append(r);});details.append(pitch);
+        [['Remaining bench',l.bench],['Substituted off',l.off],['Dismissed',l.dismissed]].forEach(([title,players])=>{if(players.length){details.append(el('strong','',title),el('p','sbt-muted',players.map(p=>p.name).join(' · ')));}});
+      }
+    }
+    function renderPosts(posts) {
+      const signature=JSON.stringify(posts); if(signature===lastPosts)return;lastPosts=signature;
+      const follow=messages.scrollHeight-messages.scrollTop-messages.clientHeight<60 || !messages.childElementCount;
+      const oldTop=messages.scrollTop;messages.replaceChildren();
+      posts.forEach(p=>{const row=el('article','sbt-post'),head=el('div','sbt-post-head');head.append(el('strong','',p.author),el('time','sbt-muted',clock(p.time)));row.append(head,el('div','sbt-post-text',p.text));messages.append(row);});
+      if(!posts.length) messages.append(el('p','sbt-muted','No eligible posts yet.'));
+      messages.scrollTop=follow?messages.scrollHeight:oldTop;
+    }
+    async function tick() {
+      if(paused || document.hidden) return;
+      const epoch=generation, requested=Number(delay.value); abort=new AbortController();
+      try {
+        let data;
+        if(demoProvider) data=await demoProvider(requested);
+        else {const res=await fetch(urlWith(root.dataset.feed,{delay:requested,_xfResponseType:'json'}),{credentials:'same-origin',cache:'no-store',signal:abort.signal});if(!res.ok)throw Error('feed');data=(await res.json()).matchday;}
+        if(epoch!==generation || paused || !data || Number(data.delay)!==requested || Number(data.threadId)!==Number(root.dataset.thread)) return;
+        if(lastFixture!==null && lastFixture!==data.fixtureId) blank();lastFixture=data.fixtureId;
+        if(data.snapshot && data.snapshot.observedAt<=data.cutoff) { if(lastSnapshot!==data.snapshot.observedAt){state=data.snapshot.state;lastSnapshot=data.snapshot.observedAt;renderMatch();} }
+        else {state=null;lastSnapshot=null;score.textContent='Waiting for delayed match data…';details.textContent='No eligible provider snapshot yet.';}
+        renderPosts(data.posts.filter(p=>p.time<=data.cutoff));
+        const age=data.snapshot?Math.max(0,data.cutoff-data.snapshot.observedAt):null;
+        status.textContent=(requested?`${requested}s delayed`:'Live')+(age!==null&&age>180?' · match data may be stale':'')+' · '+clock(data.cutoff);
+      } catch(e) { if(epoch===generation && !paused && e.name!=='AbortError')status.textContent='Connection lost · retrying'; }
+      finally { if(epoch===generation&&!paused&&!document.hidden)timer=setTimeout(tick,5000); }
+    }
+    function restart(clear) {generation++;clearTimeout(timer);if(abort)abort.abort();if(clear)blank();if(!paused&&!document.hidden)tick();}
+    delay.addEventListener('change',()=>{try{localStorage.setItem(prefs,delay.value);}catch(e){};status.textContent='Resynchronising…';restart(true);});
+    pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(paused));status.textContent=paused?'Paused':'Reconnecting…';restart(false);});
+    document.addEventListener('visibilitychange',()=>restart(false));
+    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();}));
+    const form=root.querySelector('form.sbt-compose');
+    if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]'),field=form.querySelector('textarea'),reply=get('reply-status');if(button.disabled||!field.value.trim())return;button.disabled=true;reply.textContent='Sending…';
+      try{if(demoProvider){reply.textContent='Demo only — no post sent.';return;}const fd=new FormData(form);fd.set('_xfResponseType','json');const res=await fetch(form.action,{method:'POST',body:fd,credentials:'same-origin',redirect:'manual',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
+        if(res.type==='opaqueredirect'){reply.textContent='Submission redirected; check the thread before retrying.';return;}
+        const json=await res.json();if(res.ok&&(json.status==='ok'||json.redirect)&&!json.errors){field.value='';reply.textContent='Submitted. It will appear after your delay if approved.';if(!paused)restart(false);}else{reply.textContent='Reply not confirmed. Use the normal thread if a CAPTCHA or validation step is required.';}
+      }catch(e){reply.textContent='Reply status unknown. Check the thread before retrying.';}finally{button.disabled=false;}
+    });
+    restart(true);
+  }
+  window.SbtMatchday={mount};
+  function init(){document.querySelectorAll('[data-sbt-matchday="1"]').forEach(r=>mount(r));}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+
+const now = Math.floor(Date.now()/1000);
+const names=['Dovin','Van Ewijk','Thomas','Kitching','Bidwell','Sheaf','Eccles','Sakamoto','Rudoni','Wright','Simms'];
+const grids=['1:1','2:4','2:3','2:2','2:1','3:2','3:1','4:3','4:2','4:1','5:1'];
+const nums=[1,27,4,15,21,14,28,7,5,11,9];
+const original=names.map((name,i)=>({id:i+1,name,number:nums[i],grid:grids[i],yellow:i===2?1:0,sub:false}));
+const sub={id:12,name:'Thomas-Asante',number:23,grid:'5:1',yellow:0,sub:true};
+const away=Array.from({length:11},(_,i)=>({...original[i],id:i+101,name:'Norwich '+(i+1),number:i+1,yellow:0}));
+const events=[{minute:24,extra:0,teamId:1,team:'Coventry',type:'Card',detail:'Yellow Card',player:'Thomas',other:''},{minute:64,extra:0,teamId:1,team:'Coventry',type:'subst',detail:'Substitution',player:'Simms',other:'Thomas-Asante'},{minute:67,extra:0,teamId:1,team:'Coventry',type:'Goal',detail:'Normal Goal',player:'Rudoni',other:'Wright'}];
+function makeState(stage){const active=stage>=1?[...original.slice(0,10),sub]:original;return {fixtureId:123,kickoff:now-5000,status:'2H',minute:[62,64,67][stage],extra:0,teams:{home:{id:1,name:'Coventry City',score:stage>=2?2:1},away:{id:2,name:'Norwich City',score:1}},lineups:{1:{teamId:1,formation:'4-2-3-1',active,bench:stage>=1?[]:[sub],off:stage>=1?[original[10]]:[],dismissed:[],uncertain:false},2:{teamId:2,formation:'4-2-3-1',active:away,bench:[],off:[],dismissed:[],uncertain:false}},events:events.slice(0,stage+1),stats:{'Ball possession':{1:'58%',2:'42%'},'Total Shots':{1:stage>=2?14:13,2:7},'Shots on Goal':{1:stage>=2?6:5,2:3},'Corner Kicks':{1:5,2:2},'Fouls':{1:9,2:12},'Yellow Cards':{1:1,2:0},'expected_goals':{1:stage>=2?1.72:1.30,2:.86}}};}
+const snapshots=[{observedAt:now-190,state:makeState(0)},{observedAt:now-60,state:makeState(1)},{observedAt:now-10,state:makeState(2)}];
+const posts=[['SkyBlue87','Need to get Thomas involved more.',200],['HighfieldRoad','Much better this half.',150],['CovFan81','Good sub that. Need some fresh legs.',59],['SkyBlue87','What a ball that is.',45],['HighfieldRoad','GOOOOOOOAL!',9],['CovFan81','Absolute screamer!',4]].map(([author,text,age],i)=>({id:i+1,author,text,time:now-age}));
+window.SbtMatchday.mount(document.querySelector('[data-sbt-matchday="demo"]'), async delay=>({threadId:42,fixtureId:123,delay,cutoff:now-delay,snapshot:[...snapshots].reverse().find(s=>s.observedAt<=now-delay)||null,posts:posts.filter(p=>p.time<=now-delay)}));
+</script></html>

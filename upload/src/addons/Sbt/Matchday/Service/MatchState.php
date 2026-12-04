@@ -1,0 +1,111 @@
+<?php
+namespace Sbt\Matchday\Service;
+
+final class MatchState
+{
+    public static function delay(int $seconds): int { return max(0, min(180, $seconds)); }
+    public static function cutoff(int $now, int $seconds): int { return $now - self::delay($seconds); }
+
+    public static function player(array $p): array
+    {
+        return ['id' => (int)($p['id'] ?? 0), 'name' => (string)($p['name'] ?? ''),
+            'number' => $p['number'] ?? null, 'grid' => $p['grid'] ?? null, 'pos' => $p['pos'] ?? null];
+    }
+
+    public static function project(array $raw): array
+    {
+        $teams = [];
+        foreach (['home','away'] as $side) {
+            $t = $raw['teams'][$side] ?? [];
+            $teams[$side] = ['id' => (int)($t['id'] ?? 0), 'name' => (string)($t['name'] ?? $side),
+                'score' => $raw['goals'][$side] ?? null];
+        }
+        $lineups = [];
+        foreach ($raw['lineups'] ?? [] as $lineup) {
+            $id = (int)($lineup['team']['id'] ?? 0);
+            if (!$id) continue;
+            $active = []; $bench = [];
+            foreach ($lineup['startXI'] ?? [] as $entry) {
+                $p = self::player($entry['player'] ?? []);
+                if ($p['id']) $active[$p['id']] = $p + ['yellow'=>0,'sub'=>false];
+            }
+            foreach ($lineup['substitutes'] ?? [] as $entry) {
+                $p = self::player($entry['player'] ?? []);
+                if ($p['id']) $bench[$p['id']] = $p;
+            }
+            $lineups[$id] = ['teamId'=>$id, 'formation'=>$lineup['formation'] ?? null,
+                'active'=>$active, 'bench'=>$bench, 'off'=>[], 'dismissed'=>[], 'uncertain'=>false];
+        }
+        $events = []; $indexed = [];
+        foreach ($raw['events'] ?? [] as $index => $e) {
+            $indexed[] = ['event'=>$e, 'order'=>$index, 'minute'=>(int)($e['time']['elapsed'] ?? 0),
+                'extra'=>(int)($e['time']['extra'] ?? 0)];
+        }
+        usort($indexed, static fn($a,$b) => [$a['minute'],$a['extra'],$a['order']] <=> [$b['minute'],$b['extra'],$b['order']]);
+        foreach ($indexed as $item) {
+            $e = $item['event']; $team = (int)($e['team']['id'] ?? 0);
+            $player = self::player($e['player'] ?? []); $other = self::player($e['assist'] ?? []);
+            $type = (string)($e['type'] ?? ''); $detail = (string)($e['detail'] ?? '');
+            $events[] = ['minute'=>$item['minute'],'extra'=>$item['extra'],'teamId'=>$team,
+                'team'=>(string)($e['team']['name'] ?? ''), 'type'=>$type, 'detail'=>$detail,
+                'player'=>$player['name'], 'other'=>$other['name']];
+            if (!isset($lineups[$team])) continue;
+            $l = &$lineups[$team]; $pid = $player['id']; $oid = $other['id'];
+            if (strtolower($type) === 'subst') {
+                if (isset($l['active'][$pid]) && $oid && $oid !== $pid && !isset($l['active'][$oid]) && !isset($l['dismissed'][$oid]) && !isset($l['off'][$oid])) {
+                    $old = $l['active'][$pid]; unset($l['active'][$pid]);
+                    $l['off'][$pid] = $old;
+                    $incoming = $l['bench'][$oid] ?? $other; unset($l['bench'][$oid]);
+                    $l['active'][$oid] = $incoming + ['yellow'=>0,'sub'=>true];
+                    $l['active'][$oid]['grid'] = $old['grid'];
+                } else { $l['uncertain'] = true; }
+            } elseif (strcasecmp($type,'Card') === 0) {
+                $d = strtolower($detail);
+                if (isset($l['active'][$pid])) {
+                    if (str_contains($d, 'red') || str_contains($d, 'second yellow') || str_contains($d, 'yellow red')) {
+                        $l['dismissed'][$pid] = $l['active'][$pid]; unset($l['active'][$pid]);
+                    } elseif (str_contains($d, 'yellow')) {
+                        $l['active'][$pid]['yellow']++;
+                        if ($l['active'][$pid]['yellow'] >= 2) {
+                            $l['dismissed'][$pid] = $l['active'][$pid]; unset($l['active'][$pid]);
+                        }
+                    }
+                } elseif (isset($l['bench'][$pid]) && (str_contains($d,'red') || str_contains($d,'second yellow'))) {
+                    $l['dismissed'][$pid] = $l['bench'][$pid]; unset($l['bench'][$pid]);
+                }
+            }
+            unset($l);
+        }
+        foreach ($lineups as &$l) {
+            foreach (['active','bench','off','dismissed'] as $key) $l[$key] = array_values($l[$key]);
+        }
+        unset($l);
+        $stats = [];
+        foreach ($raw['statistics'] ?? [] as $s) {
+            $id = (int)($s['team']['id'] ?? 0); if (!$id) continue;
+            foreach ($s['statistics'] ?? [] as $v) {
+                if (isset($v['type']) && (is_scalar($v['value'] ?? null) || ($v['value'] ?? null) === null)) $stats[(string)$v['type']][$id] = $v['value'] ?? null;
+            }
+        }
+        $f = $raw['fixture'] ?? [];
+        return ['fixtureId'=>(int)($f['id'] ?? 0),'kickoff'=>(int)($f['timestamp'] ?? 0),
+            'status'=>(string)($f['status']['short'] ?? 'NS'),'minute'=>$f['status']['elapsed'] ?? null,
+            'extra'=>$f['status']['extra'] ?? null, 'teams'=>$teams,'lineups'=>$lineups,'events'=>$events,'stats'=>$stats];
+    }
+
+    public static function nextPoll(array $state, int $now): int
+    {
+        $kickoff = (int)($state['kickoff'] ?? 0);
+        if ($kickoff && $now < $kickoff - 5400) return min($now+3600, $kickoff-5400);
+        if ($kickoff && $now > $kickoff + 21600) return $now+21600;
+        if (in_array($state['status'] ?? '', ['FT','AET','PEN','CANC','ABD','AWD','WO','PST'], true)) return $now+300;
+        return $now+30;
+    }
+
+    public static function safeMessage(string $message): string
+    {
+        $message = preg_replace('~\\[(quote|spoiler|ispoiler|hide|media|img|attach)(?:=[^\\]]*)?\\].*?\\[/\\1\\]~is', '[content hidden in live view]', $message) ?? '';
+        if (preg_match('~\\[/?(?:quote|spoiler|ispoiler|hide|media|img|attach)\\b~i', $message)) return '[content hidden in live view]';
+        return trim($message);
+    }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<template_modifications>
+<modification type="public" template="thread_view" modification_key="sbt_matchday_link" description="Link to active matchday centre" execution_order="20" enabled="1" action="str_replace">
+<find><![CDATA[</xf:title>]]></find>
+<replace><![CDATA[$0
+<xf:if is="$xf.options.sbtMatchEnabled && $xf.options.sbtMatchThread == $thread.thread_id && $xf.options.sbtMatchFixture">
+  <div class="blockMessage"><a class="button button--primary" href="{{ link('sbt-matchday', null, {'thread_id': $thread.thread_id}) }}">Open live matchday centre</a> &nbsp; Live discussion, line-ups, stats and optional broadcast delay.</div>
+</xf:if>]]></replace>
+</modification>
+</template_modifications>

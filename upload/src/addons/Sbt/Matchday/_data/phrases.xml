@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<phrases>
+<phrase title="option_group.sbtMatchday" version_id="1000010" version_string="0.1.0 Alpha">Sky Blue Matchday</phrase>
+<phrase title="option_group_desc.sbtMatchday" version_id="1000010" version_string="0.1.0 Alpha">Configure the active match thread and live data feed.</phrase>
+<phrase title="option.sbtMatchEnabled" version_id="1000010" version_string="0.1.0 Alpha">Enable matchday centre</phrase>
+<phrase title="option_explain.sbtMatchEnabled" version_id="1000010" version_string="0.1.0 Alpha">Enable only after setting the thread, fixture and API key. Disable to roll back immediately.</phrase>
+<phrase title="option.sbtMatchThread" version_id="1000010" version_string="0.1.0 Alpha">Match thread ID</phrase>
+<phrase title="option_explain.sbtMatchThread" version_id="1000010" version_string="0.1.0 Alpha">The number at the end of the existing XenForo match thread URL.</phrase>
+<phrase title="option.sbtMatchFixture" version_id="1000010" version_string="0.1.0 Alpha">API-Football fixture ID</phrase>
+<phrase title="option_explain.sbtMatchFixture" version_id="1000010" version_string="0.1.0 Alpha">The fixture ID from your API-Football dashboard. Check home and away teams before going live.</phrase>
+<phrase title="option.sbtMatchApiKey" version_id="1000010" version_string="0.1.0 Alpha">API-Football key</phrase>
+<phrase title="option_explain.sbtMatchApiKey" version_id="1000010" version_string="0.1.0 Alpha">Direct API-Sports key; stored in XenForo options and visible to authorised administrators. Never share it. Leave blank for chat-only mode.</phrase>
+</phrases>
