@@ -16,12 +16,15 @@ class Setup extends AbstractSetup
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_rating (thread_id INT UNSIGNED NOT NULL,fixture_id INT UNSIGNED NOT NULL,user_id INT UNSIGNED NOT NULL,player_id INT UNSIGNED NOT NULL,rating TINYINT UNSIGNED NOT NULL,PRIMARY KEY (thread_id,fixture_id,user_id,player_id),KEY player (thread_id,fixture_id,player_id)) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_motm (thread_id INT UNSIGNED NOT NULL,fixture_id INT UNSIGNED NOT NULL,user_id INT UNSIGNED NOT NULL,player_id INT UNSIGNED NOT NULL,PRIMARY KEY (thread_id,fixture_id,user_id),KEY player (thread_id,fixture_id,player_id)) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_rated_player (thread_id INT UNSIGNED NOT NULL,fixture_id INT UNSIGNED NOT NULL,player_id INT UNSIGNED NOT NULL,team_id INT UNSIGNED NOT NULL,player_name VARCHAR(255) NOT NULL,team_name VARCHAR(255) NOT NULL,kickoff INT UNSIGNED NOT NULL,PRIMARY KEY (thread_id,fixture_id,player_id),KEY team_date (team_id,kickoff)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        // Per-player provider stats for the ratings report. Written only when sbtMatchStatDays > 0 (default 0)
+        // and purged by the daily cron. Created by upgrade too (IF NOT EXISTS). NULL means unknown, never zero.
+        $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_player_stat (fixture_id INT UNSIGNED NOT NULL,player_id INT UNSIGNED NOT NULL,team_id INT UNSIGNED NOT NULL,minutes SMALLINT UNSIGNED NULL,rating DECIMAL(3,1) NULL,goals TINYINT UNSIGNED NULL,assists TINYINT UNSIGNED NULL,observed_at INT UNSIGNED NOT NULL,PRIMARY KEY (fixture_id,player_id),KEY observed_at (observed_at)) ENGINE=InnoDB');
     }
 
     public function upgrade(array $stepParams = []) { $this->install($stepParams); }
 
     public function uninstall(array $stepParams = [])
     {
-        foreach (['rated_player','motm','rating','catalog','thread','quota','api_gate','snapshot','poll'] as $name) $this->db()->query('DROP TABLE IF EXISTS xf_sbt_match_'.$name);
+        foreach (['player_stat','rated_player','motm','rating','catalog','thread','quota','api_gate','snapshot','poll'] as $name) $this->db()->query('DROP TABLE IF EXISTS xf_sbt_match_'.$name);
     }
 }

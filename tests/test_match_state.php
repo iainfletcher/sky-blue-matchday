@@ -17,6 +17,18 @@ check($s['stats']['Shots']===[1=>10,2=>4]&&array_key_exists(1,$s['stats']['xG'])
 $corrected=$raw;$corrected['events']=array_slice($raw['events'],0,2);$corrected['goals']['home']=1;$cs=M::project($corrected);check($cs['teams']['home']['score']===1&&count($cs['lineups'][1]['active'])===3,'VAR correction / event deletion rebuilds state');
 $two=$raw;$two['events'][]=ev(66,'Card','Yellow Card',p(2,'Defender'));check(count(M::project($two)['lineups'][1]['dismissed'])===2,'second caution removes player');
 $bad=$raw;$bad['events'][]=ev(67,'subst','Substitution',p(99,'Unknown'),p(5,'Bench'));check(M::project($bad)['lineups'][1]['uncertain'],'unmatched substitution marks uncertainty');
+// Player stats, in the provider's documented shape (fixtures?ids= response).
+$ps=['players'=>[['team'=>['id'=>1],'players'=>[
+  ['player'=>['id'=>3,'name'=>'Forward'],'statistics'=>[['games'=>['minutes'=>60,'number'=>9,'position'=>'F','rating'=>'7.8','substitute'=>false],'goals'=>['total'=>2,'assists'=>null,'saves'=>null,'conceded'=>0],'shots'=>['total'=>4,'on'=>3],'passes'=>['total'=>20,'key'=>2,'accuracy'=>'15'],'tackles'=>['total'=>null],'duels'=>['total'=>9,'won'=>5],'cards'=>['yellow'=>0,'red'=>0]]]],
+  ['player'=>['id'=>5,'name'=>'Bench'],'statistics'=>[['games'=>['minutes'=>null,'rating'=>null,'substitute'=>true]]]],
+  ['player'=>['id'=>4,'name'=>'Sub'],'statistics'=>[['games'=>['minutes'=>30,'rating'=>'11.5','substitute'=>true]]]]]]]];
+$pp=M::project($raw+$ps)['players']['1'];
+check(count($pp)===2&&$pp[0]['id']===3,'unused substitutes are left out of player stats');
+check($pp[0]['rating']===7.8&&$pp[0]['goals']===2&&$pp[0]['shotsOn']===3&&$pp[0]['passesAccurate']===15,'player stats: numeric strings become numbers');
+check($pp[0]['assists']===null&&$pp[0]['tackles']===null&&$pp[0]['saves']===null&&$pp[0]['conceded']===0,'null or missing stays null (unknown); an explicit 0 stays 0');
+check($pp[1]['goals']===null&&$pp[1]['shots']===null,'player with no stats blocks: everything unknown, not zero');
+check($pp[1]['rating']===null&&$pp[1]['sub']===true,'out-of-range rating dropped, not shown');
+check(M::project($raw)['players']===[],'no player coverage: empty');
 check(M::project([])['events']===[]&&M::project([])['teams']['home']['score']===null,'absent provider coverage');
 check(M::safeMessage('hello [SPOILER]secret[/SPOILER] world')==='hello [content hidden in live view] world','spoiler removed');
 check(!str_contains(M::safeMessage('[QUOTE]outer [QUOTE]inner[/QUOTE] secret[/QUOTE] hi'),'secret'),'nested quote fails closed');
@@ -26,6 +38,9 @@ check(array_column($a['events'],'observedAt')===[100,100,100],'initial event obs
 check(array_column($b['events'],'observedAt')===[100,100],'preserve first observation and remove corrected events');
 $c=M::annotateEvents($s,$b,300);check(array_column($c['events'],'observedAt')===[100,100,300],'reappearing event uses new observation time');
 check(array_keys(M::players($s))===[2,4,3,1],'votable players exclude unused bench');
+$both=$s;$both['lineups'][2]=['teamId'=>2,'active'=>[['id'=>201,'name'=>'Opponent']],'off'=>[],'dismissed'=>[]];
+check(array_keys(M::rateable($both,1))===[2,4,3,1],'only the configured team is rateable');
+check(M::rateable($both,0)===[]&&M::rateable($both,999)===[],'no team, or a team not in the fixture: nobody rateable (fails closed)');
 $plain=fn($m)=>M::plainText(M::safeMessage($m));
 check($plain('[USER=55]@Dave[/USER] get in [B]YES[/B]')==='@Dave get in YES','mention and bold become plain text');
 check($plain('[URL unfurl="true"]https://example.com/a[/URL]')==='https://example.com/a','XF 2.3 unfurl link keeps URL');

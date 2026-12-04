@@ -52,11 +52,12 @@ check(F::find([$a,fixture(12,$now+100,'Norwich City')],1,'Norwich City vs Covent
 check(F::find([$a],1,'Norwich City vs Coventry',$now-700000,$now),0,'old thread rejected');
 check(F::find([fixture(10,$now+300,'Norwich City','PST')],1,'Norwich City vs Coventry',$now-60,$now),0,'postponed rejected');
 check(F::find([fixture(10,$now+300,'Norwich City','NS',99)],1,'Norwich City vs Coventry',$now-60,$now),0,'wrong team rejected');
-check(Votes::open(null),false,'no snapshot cannot vote');
-check(Votes::open(['state'=>['status'=>'2H','lineups'=>[]]]),false,'live vote closed');
-check(Votes::open(['state'=>['status'=>'FT','lineups'=>[]]]),false,'no line-ups cannot vote');
+check(Votes::open(null,1),false,'no snapshot cannot vote');
+check(Votes::open(['state'=>['status'=>'2H','lineups'=>[]]],1),false,'live vote closed');
+check(Votes::open(['state'=>['status'=>'FT','lineups'=>[]]],1),false,'no line-ups cannot vote');
 $state=['status'=>'FT','lineups'=>[['teamId'=>1,'active'=>[['id'=>1,'name'=>'Test']]]]];
-check(Votes::open(['state'=>$state]),true,'final eligible players');
+check(Votes::open(['state'=>$state],1),true,'final eligible players');
+check(Votes::open(['state'=>$state],2),false,'opposition-only line-up: ratings stay closed');
 // A deterministic DB double verifies reservation ordering/limits; this does not replace real MySQL concurrency testing.
 final class FakeDb {
     public array $used=[];private int $affected=0;private int $nextRequest=0;

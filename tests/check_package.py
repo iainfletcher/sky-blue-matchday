@@ -6,10 +6,10 @@ for p in (addon/'_data').glob('*.xml'):
     ET.parse(p)
     print('XML OK',p.name)
 opts={x.attrib['option_id'] for x in ET.parse(addon/'_data/options.xml').getroot()}
-for expected in ['sbtMatchEnabled','sbtMatchThread','sbtMatchFixture','sbtMatchApiKey','sbtMatchAutoNode','sbtMatchAutoPrefix','sbtMatchTeam','sbtMatchSeason','sbtMatchArchiveDays']:
+for expected in ['sbtMatchEnabled','sbtMatchThread','sbtMatchFixture','sbtMatchApiKey','sbtMatchAutoNode','sbtMatchAutoPrefix','sbtMatchTeam','sbtMatchSeason','sbtMatchArchiveDays','sbtMatchStatDays']:
     assert expected in opts,expected
 meta=json.loads((addon/'addon.json').read_text())
-assert meta['version_string']=='0.2.2 Alpha'
+assert meta['version_string']=='0.3.0 Alpha'
 # XF version ids: major*1000000 + minor*10000 + patch*100 + state*10 + n (Alpha=1, Beta=3, RC=5, stable=7)
 import re
 m=re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?: (Alpha|Beta|Release Candidate)(?: (\d+))?)?',meta['version_string'])
@@ -25,4 +25,5 @@ defaults={x.attrib['option_id']:x.findtext('default_value') for x in ET.parse(ad
 # Preset for Sky Blues Talk (checked live 4 Dec 2026); must still install switched off.
 assert defaults['sbtMatchEnabled']=='0' and defaults['sbtMatchApiKey'] in (None,'')
 assert (defaults['sbtMatchAutoNode'],defaults['sbtMatchAutoPrefix'],defaults['sbtMatchTeam'],defaults['sbtMatchSeason'])==('7','4','1346','0'),defaults
+assert defaults['sbtMatchStatDays']=='0',defaults  # provider-data retention is opt-in (PR #5 review)
 print('Package static checks passed')

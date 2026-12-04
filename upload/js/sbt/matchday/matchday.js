@@ -3,6 +3,15 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
   const show = (v) => v == null ? '—' : String(v);
+  // API-Football statistic types -> display names, in display order. Unknown types keep the provider's name and go last.
+  const statNames = [['Ball Possession','Possession'],['expected_goals','Expected goals (xG)'],['Total Shots','Shots'],['Shots on Goal','Shots on target'],['Shots off Goal','Shots off target'],['Blocked Shots','Blocked shots'],['Shots insidebox','Shots inside the box'],['Shots outsidebox','Shots outside the box'],['Corner Kicks','Corners'],['Offsides','Offsides'],['Fouls','Fouls'],['Yellow Cards','Yellow cards'],['Red Cards','Red cards'],['Goalkeeper Saves','Saves'],['Total passes','Passes'],['Passes accurate','Accurate passes'],['Passes %','Pass accuracy'],['goals_prevented','Goals prevented']];
+  const statOrder = new Map(statNames.map(([k],i)=>[k.toLowerCase(),i]));
+  const statLabel = new Map(statNames.map(([k,v])=>[k.toLowerCase(),v]));
+  const statRows = (stats,a,b) => Object.entries(stats).filter(([,v])=>v[a]!=null||v[b]!=null).sort(([x],[y])=>(statOrder.get(x.toLowerCase())??99)-(statOrder.get(y.toLowerCase())??99)).map(([k,v])=>[statLabel.get(k.toLowerCase())||k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),v]); // null or missing shows as — (no data), never as 0
+  const pair = (a, b, sep) => a==null&&b==null ? '—' : sep===' ' ? `${show(a)} (${show(b)})` : `${show(a)}${sep}${show(b)}`;
+  const plural = (n, word) => `${n} ${word}${n===1?'':'s'}`;
+  // Players tab columns: [field, header, tooltip, optional formatter]. Counts come from the provider's per-player stats.
+  const playerCols = [['minutes','Min','Minutes played'],['rating','Rtg','API-Football match rating, updated during the match',p=>p.rating==null?'—':p.rating.toFixed(1)],['goals','G','Goals'],['assists','A','Assists'],['shots','Sh','Shots (on target)',p=>pair(p.shots,p.shotsOn,' ')],['keyPasses','KP','Key passes'],['passes','Pas','Passes (accurate)',p=>pair(p.passes,p.passesAccurate,' ')],['tackles','Tkl','Tackles'],['interceptions','Int','Interceptions'],['duelsWon','Duel','Duels won / contested',p=>pair(p.duelsWon,p.duels,'/')],['dribblesWon','Drb','Dribbles completed / attempted',p=>pair(p.dribblesWon,p.dribbles,'/')],['foulsCommitted','Fls','Fouls committed'],['saves','Sv','Saves']];
   const clock = (t) => new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const statuses = {NS:'Not started',TBD:'Kick-off TBC','1H':'First half',HT:'Half-time','2H':'Second half',ET:'Extra time',BT:'Break',P:'Penalties',FT:'Full-time',AET:'After extra time',PEN:'After penalties',PST:'Postponed',CANC:'Cancelled',SUSP:'Suspended',INT:'Interrupted',ABD:'Abandoned'};
   const prefs = 'sbt-matchday-delay';
@@ -18,7 +27,7 @@
     const get = r => root.querySelector(`[data-role="${r}"]`);
     const delay = get('delay'), pause = get('pause'), score = get('score'), details = get('details'), messages = get('messages'), status = get('status');
     try { const saved = localStorage.getItem(prefs); if ([...delay.options].some(o=>o.value===saved)) delay.value=saved; } catch(e) {}
-    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, votes=null;
+    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, votes=null, playerSort={key:'rating',dir:-1};
     const replayToggle=get('replay-toggle'), replayRange=get('replay-range'), replayControls=get('replay-controls'), replayLabel=get('replay-label');
     const composer=root.querySelector('form.sbt-compose');
     function blank() { votes=null; state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
@@ -28,11 +37,41 @@
       const line=el('div','sbt-scoreline'); line.append(el('span','',home.name),el('strong','',`${show(home.score)} – ${show(away.score)}`),el('span','',away.name));
       score.replaceChildren(line,el('div','sbt-match-clock',`${statuses[state.status] || state.status} ${minute(state.minute,state.extra)}`));
       details.replaceChildren();
-      if(tab==='ratings') {
+      const teamTabs=(label)=>{
+        if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
+        const teams=el('div','sbt-team-tabs');teams.setAttribute('role','group');teams.setAttribute('aria-label',label);
+        [home,away].forEach(t=>{
+          const button=el('button','',t.name);button.type='button';button.dataset.team=String(t.id);
+          button.setAttribute('aria-pressed',String(t.id===selectedTeam));
+          button.addEventListener('click',()=>{selectedTeam=t.id;renderMatch();details.querySelector('[data-team="'+t.id+'"]')?.focus();});
+          teams.append(button);
+        });
+        details.append(teams);
+      };
+      const statsById=new Map(Object.values(state.players||{}).flat().map(p=>[p.id,p]));
+      if(tab==='players') {
+        teamTabs('Team player stats');
+        const list=(state.players||{})[String(selectedTeam)]||[];
+        if(!list.length){details.append(el('p','sbt-muted','Player stats are not available for this team yet.'));return;}
+        const {key,dir}=playerSort;
+        const sorted=[...list].sort((a,b)=>{const x=a[key],y=b[key];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x<y?-1:x>y?1:0)*dir||a.name.localeCompare(b.name);});
+        const wrap=el('div','sbt-ptable'),table=el('table'),head=el('tr'),body=el('tbody');
+        const th=el('th','','Player');th.scope='col';head.append(th);
+        playerCols.forEach(([field,label,title])=>{const h=el('th');h.scope='col';if(field===key)h.setAttribute('aria-sort',dir<0?'descending':'ascending');const b=el('button','',label+(field===key?(dir<0?' ▾':' ▴'):''));b.type='button';b.title=title;b.setAttribute('aria-label','Sort by '+title);b.addEventListener('click',()=>{playerSort={key:field,dir:field===key?-dir:-1};renderMatch();details.querySelector('.sbt-ptable [aria-sort] button')?.focus();});h.append(b);head.append(h);});
+        sorted.forEach(p=>{const tr=el('tr'),name=el('th','',p.name);name.scope='row';if(p.sub)name.append(el('span','sbt-player-sub',' ↑'));if(p.red)name.append(el('span','sbt-card sbt-card--red','RC'));else if(p.yellow)name.append(el('span','sbt-card','YC'));tr.append(name);
+          playerCols.forEach(([field,,,fmt])=>{const td=el('td','',fmt?fmt(p):show(p[field]));if(field==='rating'&&p.rating!=null)td.className='sbt-prating';tr.append(td);});body.append(tr);});
+        const thead=el('thead');thead.append(head);table.append(thead,body);wrap.append(table);details.append(wrap);
+        details.append(el('p','sbt-muted','Rtg is API-Football\'s own rating and changes during the match. ↑ came off the bench. — means no data. Tap a column to sort; hover or long-press a heading for its meaning.'));
+      } else if(tab==='ratings') {
         if(!votes || !votes.open || replay) { details.append(el('p','sbt-muted','Community ratings open after full-time and the maximum broadcast delay.'));return; }
         for(const p of votes.players){
           const row=el('div','sbt-rating'),info=el('div');
-          info.append(el('strong','',p.name),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+p.count+' votes'),el('div','sbt-muted',p.motm+' MOTM votes'));
+          info.append(el('strong','',p.name),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+plural(p.count,'vote')),el('div','sbt-muted',plural(p.motm,'MOTM vote')));
+          const ps=statsById.get(p.id);
+          if(ps){const bits=ps.minutes!=null?[`${ps.minutes}′`]:[];if(ps.goals)bits.push(plural(ps.goals,'goal'));if(ps.assists)bits.push(plural(ps.assists,'assist'));
+            // A nudge, not blind voting: the provider rating is held back here until you rate, but it is visible in the Players tab.
+            if(ps.rating!=null)bits.push(votes.canVote&&p.mine==null?'stats rating shown after you rate':'Stats rating '+ps.rating.toFixed(1));
+            if(bits.length)info.append(el('div','sbt-muted sbt-rating-stats',bits.join(' · ')));}
           row.append(info);
           if(votes.canVote){
             const select=el('select','input'); select.setAttribute('aria-label','Rating for '+p.name);
@@ -50,18 +89,10 @@
         if(!state.events.length) details.append(el('p','sbt-muted','No match events available.'));
         [...state.events].reverse().forEach(e=>{const item=el('div','sbt-event'), info=el('div'); info.append(el('strong','',`${e.type==='subst'?'Substitution':e.detail || e.type} · ${e.team}`),el('div','',e.type==='subst'?`${e.other || '?'} on · ${e.player || '?'} off`:[e.player,e.other].filter(Boolean).join(' · '))); item.append(el('strong','',minute(e.minute,e.extra)),info); details.append(item);});
       } else if(tab==='stats') {
-        if(!Object.keys(state.stats).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
-        Object.entries(state.stats).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
+        if(!statRows(state.stats,home.id,away.id).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
+        statRows(state.stats,home.id,away.id).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
       } else {
-        if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
-        const teams=el('div','sbt-team-tabs');teams.setAttribute('role','group');teams.setAttribute('aria-label','Team line-ups');
-        [home,away].forEach(t=>{
-          const button=el('button','',t.name);button.type='button';button.dataset.team=String(t.id);
-          button.setAttribute('aria-pressed',String(t.id===selectedTeam));
-          button.addEventListener('click',()=>{selectedTeam=t.id;renderMatch();details.querySelector('[data-team="'+t.id+'"]')?.focus();});
-          teams.append(button);
-        });
-        details.append(teams);
+        teamTabs('Team line-ups');
         const l=state.lineups[selectedTeam];if(!l){details.append(el('p','sbt-muted','Line-up not available yet.'));return;}
         details.append(el('div','sbt-muted',`Starting formation ${l.formation || 'unknown'} · ${l.active.length} listed on pitch${l.uncertain?' · incomplete substitution data':''}`));
         const rows=new Map();l.active.forEach(p=>{const parts=String(p.grid||'').split(':');const row=Number(parts[0])||99;const col=Number(parts[1])||99;if(!rows.has(row)) rows.set(row,[]);rows.get(row).push({p,col});});

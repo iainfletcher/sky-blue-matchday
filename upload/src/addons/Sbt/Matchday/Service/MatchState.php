@@ -88,9 +88,48 @@ final class MatchState
             }
         }
         $f = $raw['fixture'] ?? [];
+        $players = self::playerStats($raw['players'] ?? []);
         return ['fixtureId'=>(int)($f['id'] ?? 0),'kickoff'=>(int)($f['timestamp'] ?? 0),
             'status'=>(string)($f['status']['short'] ?? 'NS'),'minute'=>$f['status']['elapsed'] ?? null,
-            'extra'=>$f['status']['extra'] ?? null, 'teams'=>$teams,'lineups'=>$lineups,'events'=>$events,'stats'=>$stats];
+            'extra'=>$f['status']['extra'] ?? null, 'teams'=>$teams,'lineups'=>$lineups,'events'=>$events,'stats'=>$stats,'players'=>$players];
+    }
+
+    /**
+     * Per-player match stats from the same fixtures?ids= response (no extra call).
+     * Only players who have been on the pitch are kept. A missing or null value stays null
+     * (shown as "—"): the provider doesn't document null as meaning zero, so we don't guess.
+     * Note: in fixture responses passes.accuracy is a count of accurate passes, not a percentage.
+     */
+    public static function playerStats(array $raw): array
+    {
+        $int = static fn($v) => is_numeric($v) ? (int)$v : null;
+        $out = [];
+        foreach ($raw as $team) {
+            $tid = (int)($team['team']['id'] ?? 0); if (!$tid) continue;
+            $list = [];
+            foreach ($team['players'] ?? [] as $entry) {
+                $id = (int)($entry['player']['id'] ?? 0); $s = $entry['statistics'][0] ?? [];
+                $min = $s['games']['minutes'] ?? null;
+                if (!$id || !is_numeric($min) || (int)$min < 1) continue;
+                $rating = $s['games']['rating'] ?? null;
+                $rating = is_numeric($rating) && (float)$rating >= 0 && (float)$rating <= 10 ? round((float)$rating, 1) : null;
+                $list[] = ['id'=>$id, 'name'=>(string)($entry['player']['name'] ?? ''), 'number'=>$s['games']['number'] ?? null,
+                    'pos'=>$s['games']['position'] ?? null, 'sub'=>(bool)($s['games']['substitute'] ?? false),
+                    'minutes'=>(int)$min, 'rating'=>$rating,
+                    'goals'=>$int($s['goals']['total'] ?? null), 'assists'=>$int($s['goals']['assists'] ?? null),
+                    'shots'=>$int($s['shots']['total'] ?? null), 'shotsOn'=>$int($s['shots']['on'] ?? null),
+                    'keyPasses'=>$int($s['passes']['key'] ?? null), 'passes'=>$int($s['passes']['total'] ?? null),
+                    'passesAccurate'=>$int($s['passes']['accuracy'] ?? null),
+                    'tackles'=>$int($s['tackles']['total'] ?? null), 'interceptions'=>$int($s['tackles']['interceptions'] ?? null),
+                    'duels'=>$int($s['duels']['total'] ?? null), 'duelsWon'=>$int($s['duels']['won'] ?? null),
+                    'dribbles'=>$int($s['dribbles']['attempts'] ?? null), 'dribblesWon'=>$int($s['dribbles']['success'] ?? null),
+                    'foulsCommitted'=>$int($s['fouls']['committed'] ?? null), 'foulsDrawn'=>$int($s['fouls']['drawn'] ?? null),
+                    'saves'=>$int($s['goals']['saves'] ?? null), 'conceded'=>$int($s['goals']['conceded'] ?? null),
+                    'yellow'=>$int($s['cards']['yellow'] ?? null), 'red'=>$int($s['cards']['red'] ?? null)];
+            }
+            if ($list) $out[(string)$tid] = $list;
+        }
+        return $out;
     }
 
     /** First observation survives repeated snapshots; disappeared events are not carried forward. */
@@ -108,6 +147,17 @@ final class MatchState
         }
         unset($event);
         return $state;
+    }
+
+    /**
+     * Players the forum rates: only the configured team (SBT doesn't rate the opposition).
+     * Team 0, or a team not in this fixture, gives nobody, so ratings stay closed rather than
+     * listing the wrong side.
+     */
+    public static function rateable(array $state, int $team): array
+    {
+        if ($team<=0) return [];
+        return array_filter(self::players($state), static fn($p)=>$p['teamId']===$team);
     }
 
     public static function players(array $state): array

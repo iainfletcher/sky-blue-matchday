@@ -7,9 +7,9 @@ final class Votes
     public function __construct() { $this->db=\XF::db(); }
 
     /** The final score must already be visible at the maximum delay before votes open. */
-    public static function open(?array $snapshot): bool
+    public static function open(?array $snapshot, int $team): bool
     {
-        return $snapshot && in_array($snapshot['state']['status']??'', ['FT','AET','PEN'], true) && count(MatchState::players($snapshot['state']))>0;
+        return $snapshot && in_array($snapshot['state']['status']??'', ['FT','AET','PEN'], true) && count(MatchState::rateable($snapshot['state'],$team))>0;
     }
 
     public static function sameFixture(int $requested,int $configured): bool
@@ -17,9 +17,9 @@ final class Votes
         return $requested>0 && $requested===$configured;
     }
 
-    public function summary(int $thread,int $fixture,int $user,array $snapshot,bool $canVote): array
+    public function summary(int $thread,int $fixture,int $user,array $snapshot,bool $canVote,int $team): array
     {
-        $players=MatchState::players($snapshot['state']);
+        $players=MatchState::rateable($snapshot['state'],$team);
         foreach ($players as &$p) $p+=['average'=>null,'count'=>0,'mine'=>null,'motm'=>0,'myMotm'=>false];
         unset($p);
         $rows=$this->db->fetchAll('SELECT player_id,AVG(rating) AS average,COUNT(*) AS count,MAX(CASE WHEN user_id=? THEN rating ELSE NULL END) AS mine FROM xf_sbt_match_rating WHERE thread_id=? AND fixture_id=? GROUP BY player_id',[$user,$thread,$fixture]);

@@ -24,6 +24,20 @@ with sync_playwright() as p:
     cov.click()
     assert 'Rushworth' in page.locator('[data-role=details]').inner_text()
     assert page.locator('#demo-report').get_by_role('table').count()==1
+    # Players tab: provider per-player stats, sorted by rating, team toggle, sortable headings
+    page.locator('[data-tab=players]').click()
+    rows=page.locator('.sbt-ptable tbody tr')
+    assert rows.first.locator('th').inner_text().startswith('Thomas-Asante'),rows.first.inner_text()
+    assert '8.6' in rows.first.inner_text() and rows.count()==12  # 11 starters + Simms, unused subs left out
+    page.get_by_role('button',name='Sort by API-Football match rating, updated during the match').click()
+    assert rows.first.locator('th').inner_text().startswith('Simms')  # ascending now
+    simms=[c.inner_text() for c in rows.first.locator('td').all()]
+    assert simms[5]=='—' and simms[8]=='—',simms  # key passes and interceptions unknown: no data, not 0
+    page.get_by_role('group',name='Team player stats').get_by_role('button',name='Ipswich Town').click()
+    assert 'Walton' in page.locator('.sbt-ptable').inner_text()
+    assert 'YC' in page.locator('.sbt-ptable tr',has_text='Fatawu').inner_text()
+    page.get_by_role('group',name='Team player stats').get_by_role('button',name='Coventry City').click()
+    page.locator('[data-tab=lineups]').click()
     page.locator('[data-role=delay]').select_option('30')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('1 – 0')")
     assert 'GOOOOOOOAL' not in messages.inner_text()
@@ -35,7 +49,11 @@ with sync_playwright() as p:
     assert 'Yellow Card' in page.locator('[data-role=details]').inner_text()
     assert '88′' not in page.locator('[data-role=details]').inner_text()
     page.locator('[data-tab=stats]').click()
-    assert 'Ball possession' in page.locator('[data-role=details]').inner_text()
+    stats=page.locator('[data-role=details]').inner_text()
+    for label in ['Possession','Expected goals (xG)','Shots on target','Shots off target','Pass accuracy','Saves']: assert label in stats,label
+    for raw in ['expected_goals','Shots on Goal','goals_prevented','Goals prevented','Red cards']: assert raw not in stats,raw  # renamed, or hidden when both sides are null
+    assert stats.index('Possession')<stats.index('Expected goals')<stats.index('Shots on target')
+    assert page.locator('.sbt-stat',has_text='Yellow cards').inner_text().split()[0]=='—'  # null is no data, not 0
     page.locator('[data-role=delay]').select_option('0')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 0')")
     page.locator('[data-role=replay-toggle]').click()
@@ -49,7 +67,11 @@ with sync_playwright() as p:
     page.locator('#sbt-demo-final').click()
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('Full-time')")
     page.locator('[data-tab=ratings]').click()
+    rush=page.locator('.sbt-rating',has_text='Rushworth')
+    assert 'stats rating shown after you rate' in rush.inner_text()  # no anchoring before you vote
+    assert '2 goals' in page.locator('.sbt-rating',has_text='Thomas-Asante').inner_text()
     page.locator('select[aria-label="Rating for Rushworth"]').select_option('8')
+    assert 'Stats rating 7.1' in rush.inner_text()
     assert '8.0 / 10' in page.locator('[data-role=details]').inner_text()
     page.locator('.sbt-rating').first.get_by_role('button',name='MOTM',exact=True).click()
     assert 'Your MOTM' in page.locator('[data-role=details]').inner_text()

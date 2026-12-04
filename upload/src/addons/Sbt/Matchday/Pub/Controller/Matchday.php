@@ -53,11 +53,12 @@ class Matchday extends AbstractController
         if (!$fixture || trim((string)$this->options()->sbtMatchApiKey)==='') return $this->noPermission();
         if (!Votes::sameFixture($this->filter('fixture_id','uint'),$fixture)) return $this->error('Match fixture changed; reload the match centre before voting.');
         $snapshot=(new FeedCache())->at($fixture,$now-180);
-        if (!Votes::open($snapshot)) return $this->noPermission();
+        $team=(int)$this->options()->sbtMatchTeam;
+        if (!Votes::open($snapshot,$team)) return $this->noPermission();
         $player=$this->filter('player_id','uint');
         $kind=$this->filter('kind','str'); $rating=$this->filter('rating','uint');
-        if (!isset(MatchState::players($snapshot['state'])[$player]) || !in_array($kind,['rating','motm'],true) || ($kind==='rating' && ($rating<1 || $rating>10))) return $this->error('Invalid vote');
-        $identity=MatchState::players($snapshot['state'])[$player];
+        if (!isset(MatchState::rateable($snapshot['state'],$team)[$player]) || !in_array($kind,['rating','motm'],true) || ($kind==='rating' && ($rating<1 || $rating>10))) return $this->error('Invalid vote');
+        $identity=MatchState::rateable($snapshot['state'],$team)[$player];
         $identity['teamName']='Unknown team';
         foreach ($snapshot['state']['teams']??[] as $team) if ((int)$team['id']===(int)$identity['teamId']) $identity['teamName']=(string)$team['name'];
         $identity['kickoff']=(int)($snapshot['state']['kickoff']??0) ?: (int)$snapshot['observedAt'];
@@ -83,7 +84,7 @@ class Matchday extends AbstractController
                 if ($candidate->discussion_state==='visible' && $candidate->canView()) $visible[]=(int)$candidate->thread_id;
             }
         }
-        $report=(new RatingsReport($db))->build($visible,$this->filter('season','uint'),$this->filter('team_id','uint'));
+        $report=(new RatingsReport($db))->build($visible,$this->filter('season','uint'),(int)$this->options()->sbtMatchTeam);
         return $this->view('Sbt\\Matchday:Report','sbt_matchday_report',['thread'=>$thread]+$report);
     }
 
@@ -99,7 +100,7 @@ class Matchday extends AbstractController
         $replay=$this->filter('replay','uint');
         $fixture=(new FixtureCatalog())->resolve($thread,$this->options(),$key,$now,!$replay);
         $cache = new FeedCache();
-        if (!$replay) $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays);
+        if (!$replay) $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays,(int)$this->options()->sbtMatchTeam,(int)($this->options()->sbtMatchStatDays??0));
         $liveCutoff=$delay?$cutoff:time();
         // Turning off data also suppresses cached data immediately.
         $latest=$key!==''?$cache->at($fixture,$liveCutoff):null;
@@ -111,9 +112,9 @@ class Matchday extends AbstractController
         $cutoff=$replay?max($start,min($replay,$end)):$liveCutoff;
         $snapshot=$key!==''?$cache->at($fixture,$cutoff):null;
         $votes=null;
-        if (!$replay && $this->filter('ratings','uint') && $key!=='' && $fixture && Votes::open($latest)) {
+        if (!$replay && $this->filter('ratings','uint') && $key!=='' && $fixture && Votes::open($latest,(int)$this->options()->sbtMatchTeam)) {
             $safeFinal=$cache->at($fixture,min($cutoff,time()-180));
-            if (Votes::open($safeFinal)) $votes=(new Votes())->summary((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$safeFinal,$this->canVote($thread));
+            if (Votes::open($safeFinal,(int)$this->options()->sbtMatchTeam)) $votes=(new Votes())->summary((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$safeFinal,$this->canVote($thread),(int)$this->options()->sbtMatchTeam);
         }
         $posts = $this->finder('XF:Post')->where('thread_id',$thread->thread_id)
             ->where('message_state','visible')->where('post_date','<=',$cutoff)
