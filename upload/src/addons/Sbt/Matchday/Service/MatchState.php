@@ -48,7 +48,7 @@ final class MatchState
             $type = (string)($e['type'] ?? ''); $detail = (string)($e['detail'] ?? '');
             $events[] = ['minute'=>$item['minute'],'extra'=>$item['extra'],'teamId'=>$team,
                 'team'=>(string)($e['team']['name'] ?? ''), 'type'=>$type, 'detail'=>$detail,
-                'player'=>$player['name'], 'other'=>$other['name']];
+                'player'=>$player['name'], 'other'=>$other['name'], 'playerId'=>$player['id'], 'otherId'=>$other['id']];
             if (!isset($lineups[$team])) continue;
             $l = &$lineups[$team]; $pid = $player['id']; $oid = $other['id'];
             if (strtolower($type) === 'subst') {
@@ -91,6 +91,36 @@ final class MatchState
         return ['fixtureId'=>(int)($f['id'] ?? 0),'kickoff'=>(int)($f['timestamp'] ?? 0),
             'status'=>(string)($f['status']['short'] ?? 'NS'),'minute'=>$f['status']['elapsed'] ?? null,
             'extra'=>$f['status']['extra'] ?? null, 'teams'=>$teams,'lineups'=>$lineups,'events'=>$events,'stats'=>$stats];
+    }
+
+    /** First observation survives repeated snapshots; disappeared events are not carried forward. */
+    public static function annotateEvents(array $state, ?array $previous, int $observed): array
+    {
+        $key = static function(array $e): string {
+            unset($e['observedAt']);
+            return hash('sha256', json_encode($e, JSON_INVALID_UTF8_SUBSTITUTE));
+        };
+        $old=[];
+        foreach ($previous['events']??[] as $e) $old[$key($e)][]=(int)($e['observedAt']??$observed);
+        foreach ($state['events'] as &$event) {
+            $k=$key($event);
+            $event['observedAt']=!empty($old[$k])?array_shift($old[$k]):$observed;
+        }
+        unset($event);
+        return $state;
+    }
+
+    public static function players(array $state): array
+    {
+        $out=[];
+        foreach ($state['lineups']??[] as $lineup) {
+            foreach (['active','off','dismissed'] as $group) {
+                foreach ($lineup[$group]??[] as $p) {
+                    if (!empty($p['id']) && ($group!=='dismissed' || array_key_exists('sub',$p))) $out[(int)$p['id']]=['id'=>(int)$p['id'],'name'=>(string)$p['name'],'teamId'=>(int)$lineup['teamId']];
+                }
+            }
+        }
+        return $out;
     }
 
     public static function nextPoll(array $state, int $now): int
