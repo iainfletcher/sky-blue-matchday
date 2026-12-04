@@ -33,7 +33,7 @@ check(Votes::open(['state'=>$state]),true,'final eligible players');
 // A deterministic DB double verifies reservation ordering/limits; this does not replace real MySQL concurrency testing.
 final class FakeDb {
     public array $used=[];private int $affected=0;private int $nextRequest=0;
-    public function query($sql,$args){
+    public function query($sql,$args=[]){
         $this->affected=0;
         if(str_contains($sql,'xf_sbt_match_api_gate')){
             if(str_starts_with($sql,'UPDATE') && $this->nextRequest<=$args[1]){$this->nextRequest=$args[0];$this->affected=1;}
