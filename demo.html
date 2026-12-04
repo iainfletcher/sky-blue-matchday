@@ -22,6 +22,15 @@
 .sbt-player { flex:1; max-width:120px; min-width:0; text-align:center; font-size:11px; overflow-wrap:anywhere; }
 .sbt-shirt { display:inline-flex; align-items:center; justify-content:center; position:relative; border-radius:50%; width:30px; height:30px; background:var(--sbt-blue); color:var(--sbt-ink); font-weight:700; margin-bottom:4px; }
 .sbt-card { display:inline-block; background:#f4d34c; color:#222; padding:1px 4px; font-size:10px; border-radius:2px; margin-left:2px; }
+.sbt-card--red { background:#d64545; color:#fff; }
+.sbt-ptable { overflow-x:auto; margin:0 -4px; }
+.sbt-ptable table { border-collapse:collapse; width:100%; font-size:13px; }
+.sbt-ptable th,.sbt-ptable td { padding:7px 5px; border-bottom:1px solid var(--sbt-line); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.sbt-ptable tbody th { text-align:left; font-weight:600; }
+.sbt-ptable thead th:first-child { text-align:left; }
+.sbt-ptable thead button { border:0; background:none; padding:0; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+.sbt-ptable thead button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.sbt-ptable td.sbt-prating { font-weight:700; color:var(--sbt-ink); background:rgba(118,197,237,.28); }
 .sbt-player-sub { color:#c9fbd0; font-weight:bold; }
 .sbt-team-tabs { display:flex; gap:4px; padding:3px; margin-bottom:12px; border:1px solid var(--sbt-line); border-radius:7px; }
 .sbt-team-tabs button { flex:1; min-width:0; padding:9px 6px; border:0; border-radius:4px; background:transparent; color:inherit; font:inherit; font-weight:600; cursor:pointer; overflow-wrap:anywhere; }
@@ -73,7 +82,7 @@
     <section class="block-container sbt-panel" aria-label="Match information">
       <div class="sbt-score" data-role="score">Waiting for delayed match data…</div>
       <div class="sbt-tabs" role="group" aria-label="Match information tabs">
-        <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button><button type="button" data-tab="ratings" aria-pressed="false">Ratings</button>
+        <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button><button type="button" data-tab="players" aria-pressed="false">Players</button><button type="button" data-tab="ratings" aria-pressed="false">Ratings</button>
       </div>
       <div data-role="details" class="sbt-details">Data appears here when available.</div>
       <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking. <a href="#demo-report">Player ratings report (example)</a></div>
@@ -96,7 +105,7 @@
 </div>
 <section id="demo-report" class="sbt-md block-container" style="margin-top:16px;padding:12px">
 <h2>Community player ratings — example</h2><p>Illustrative historical ratings. Average match rating gives each game equal weight.</p>
-<div class="sbt-report-table"><table><thead><tr><th>Player</th><th>Team</th><th>Avg match / 10</th><th>Matches rated</th><th>Ratings</th><th>Vote-weighted / 10</th></tr></thead><tbody><tr><td>Thomas-Asante</td><td>Coventry City</td><td>7.84</td><td>13</td><td>301</td><td>7.96</td></tr><tr><td>Sakamoto</td><td>Coventry City</td><td>7.51</td><td>13</td><td>276</td><td>7.58</td></tr><tr><td>Rushworth</td><td>Coventry City</td><td>7.12</td><td>13</td><td>254</td><td>7.20</td></tr></tbody></table></div></section> </main><script>(function () {
+<div class="sbt-report-table"><table><thead><tr><th>Player</th><th>Team</th><th>Avg match / 10</th><th>Matches rated</th><th>Ratings</th><th>Vote-weighted / 10</th><th>Stats rating</th><th>Forum − stats</th><th>G</th><th>A</th></tr></thead><tbody><tr><td>Thomas-Asante</td><td>Coventry City</td><td>7.84</td><td>13</td><td>301</td><td>7.96</td><td>7.41</td><td>+0.43</td><td>6</td><td>2</td></tr><tr><td>Sakamoto</td><td>Coventry City</td><td>7.51</td><td>13</td><td>276</td><td>7.58</td><td>7.22</td><td>+0.29</td><td>3</td><td>4</td></tr><tr><td>Rushworth</td><td>Coventry City</td><td>7.12</td><td>13</td><td>254</td><td>7.20</td><td>6.94</td><td>+0.18</td><td>0</td><td>0</td></tr></tbody></table></div></section> </main><script>(function () {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
@@ -106,6 +115,9 @@
   const statOrder = new Map(statNames.map(([k],i)=>[k.toLowerCase(),i]));
   const statLabel = new Map(statNames.map(([k,v])=>[k.toLowerCase(),v]));
   const statRows = (stats,a,b) => Object.entries(stats).filter(([,v])=>v[a]!=null||v[b]!=null).sort(([x],[y])=>(statOrder.get(x.toLowerCase())??99)-(statOrder.get(y.toLowerCase())??99)).map(([k,v])=>[statLabel.get(k.toLowerCase())||k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),{[a]:v[a]??0,[b]:v[b]??0}]); // the provider sends null for zero when the other side has a value
+  const plural = (n, word) => `${n} ${word}${n===1?'':'s'}`;
+  // Players tab columns: [field, header, tooltip, optional formatter]. Counts come from the provider's per-player stats.
+  const playerCols = [['minutes','Min','Minutes played'],['rating','Rtg','API-Football match rating, updated during the match',p=>p.rating==null?'—':p.rating.toFixed(1)],['goals','G','Goals'],['assists','A','Assists'],['shots','Sh','Shots (on target)',p=>`${p.shots} (${p.shotsOn})`],['keyPasses','KP','Key passes'],['passes','Pas','Passes (accurate)',p=>`${p.passes} (${p.passesAccurate})`],['tackles','Tkl','Tackles'],['interceptions','Int','Interceptions'],['duelsWon','Duel','Duels won / contested',p=>`${p.duelsWon}/${p.duels}`],['dribblesWon','Drb','Dribbles completed / attempted',p=>`${p.dribblesWon}/${p.dribbles}`],['foulsCommitted','Fls','Fouls committed'],['saves','Sv','Saves']];
   const clock = (t) => new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const statuses = {NS:'Not started',TBD:'Kick-off TBC','1H':'First half',HT:'Half-time','2H':'Second half',ET:'Extra time',BT:'Break',P:'Penalties',FT:'Full-time',AET:'After extra time',PEN:'After penalties',PST:'Postponed',CANC:'Cancelled',SUSP:'Suspended',INT:'Interrupted',ABD:'Abandoned'};
   const prefs = 'sbt-matchday-delay';
@@ -121,7 +133,7 @@
     const get = r => root.querySelector(`[data-role="${r}"]`);
     const delay = get('delay'), pause = get('pause'), score = get('score'), details = get('details'), messages = get('messages'), status = get('status');
     try { const saved = localStorage.getItem(prefs); if ([...delay.options].some(o=>o.value===saved)) delay.value=saved; } catch(e) {}
-    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, votes=null;
+    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, votes=null, playerSort={key:'rating',dir:-1};
     const replayToggle=get('replay-toggle'), replayRange=get('replay-range'), replayControls=get('replay-controls'), replayLabel=get('replay-label');
     const composer=root.querySelector('form.sbt-compose');
     function blank() { votes=null; state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
@@ -131,11 +143,41 @@
       const line=el('div','sbt-scoreline'); line.append(el('span','',home.name),el('strong','',`${show(home.score)} – ${show(away.score)}`),el('span','',away.name));
       score.replaceChildren(line,el('div','sbt-match-clock',`${statuses[state.status] || state.status} ${minute(state.minute,state.extra)}`));
       details.replaceChildren();
-      if(tab==='ratings') {
+      const teamTabs=(label)=>{
+        if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
+        const teams=el('div','sbt-team-tabs');teams.setAttribute('role','group');teams.setAttribute('aria-label',label);
+        [home,away].forEach(t=>{
+          const button=el('button','',t.name);button.type='button';button.dataset.team=String(t.id);
+          button.setAttribute('aria-pressed',String(t.id===selectedTeam));
+          button.addEventListener('click',()=>{selectedTeam=t.id;renderMatch();details.querySelector('[data-team="'+t.id+'"]')?.focus();});
+          teams.append(button);
+        });
+        details.append(teams);
+      };
+      const statsById=new Map(Object.values(state.players||{}).flat().map(p=>[p.id,p]));
+      if(tab==='players') {
+        teamTabs('Team player stats');
+        const list=(state.players||{})[String(selectedTeam)]||[];
+        if(!list.length){details.append(el('p','sbt-muted','Player stats are not available for this team yet.'));return;}
+        const {key,dir}=playerSort;
+        const sorted=[...list].sort((a,b)=>{const x=a[key],y=b[key];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x<y?-1:x>y?1:0)*dir||a.name.localeCompare(b.name);});
+        const wrap=el('div','sbt-ptable'),table=el('table'),head=el('tr'),body=el('tbody');
+        const th=el('th','','Player');th.scope='col';head.append(th);
+        playerCols.forEach(([field,label,title])=>{const h=el('th');h.scope='col';if(field===key)h.setAttribute('aria-sort',dir<0?'descending':'ascending');const b=el('button','',label+(field===key?(dir<0?' ▾':' ▴'):''));b.type='button';b.title=title;b.setAttribute('aria-label','Sort by '+title);b.addEventListener('click',()=>{playerSort={key:field,dir:field===key?-dir:-1};renderMatch();details.querySelector('.sbt-ptable [aria-sort] button')?.focus();});h.append(b);head.append(h);});
+        sorted.forEach(p=>{const tr=el('tr'),name=el('th','',p.name);name.scope='row';if(p.sub)name.append(el('span','sbt-player-sub',' ↑'));if(p.red)name.append(el('span','sbt-card sbt-card--red','RC'));else if(p.yellow)name.append(el('span','sbt-card','YC'));tr.append(name);
+          playerCols.forEach(([field,,,fmt])=>{const td=el('td','',fmt?fmt(p):show(p[field]));if(field==='rating'&&p.rating!=null)td.className='sbt-prating';tr.append(td);});body.append(tr);});
+        const thead=el('thead');thead.append(head);table.append(thead,body);wrap.append(table);details.append(wrap);
+        details.append(el('p','sbt-muted','Rtg is API-Football\'s own rating and changes during the match. ↑ came off the bench. Tap a column to sort; hover or long-press a heading for its meaning.'));
+      } else if(tab==='ratings') {
         if(!votes || !votes.open || replay) { details.append(el('p','sbt-muted','Community ratings open after full-time and the maximum broadcast delay.'));return; }
         for(const p of votes.players){
           const row=el('div','sbt-rating'),info=el('div');
-          info.append(el('strong','',p.name),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+p.count+' votes'),el('div','sbt-muted',p.motm+' MOTM votes'));
+          info.append(el('strong','',p.name),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+plural(p.count,'vote')),el('div','sbt-muted',plural(p.motm,'MOTM vote')));
+          const ps=statsById.get(p.id);
+          if(ps){const bits=[`${ps.minutes}′`];if(ps.goals)bits.push(plural(ps.goals,'goal'));if(ps.assists)bits.push(plural(ps.assists,'assist'));
+            // The provider's rating is held back until you have rated, so it doesn't anchor your score.
+            if(ps.rating!=null)bits.push(votes.canVote&&p.mine==null?'stats rating shown after you rate':'Stats rating '+ps.rating.toFixed(1));
+            info.append(el('div','sbt-muted sbt-rating-stats',bits.join(' · ')));}
           row.append(info);
           if(votes.canVote){
             const select=el('select','input'); select.setAttribute('aria-label','Rating for '+p.name);
@@ -156,15 +198,7 @@
         if(!statRows(state.stats,home.id,away.id).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
         statRows(state.stats,home.id,away.id).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
       } else {
-        if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
-        const teams=el('div','sbt-team-tabs');teams.setAttribute('role','group');teams.setAttribute('aria-label','Team line-ups');
-        [home,away].forEach(t=>{
-          const button=el('button','',t.name);button.type='button';button.dataset.team=String(t.id);
-          button.setAttribute('aria-pressed',String(t.id===selectedTeam));
-          button.addEventListener('click',()=>{selectedTeam=t.id;renderMatch();details.querySelector('[data-team="'+t.id+'"]')?.focus();});
-          teams.append(button);
-        });
-        details.append(teams);
+        teamTabs('Team line-ups');
         const l=state.lineups[selectedTeam];if(!l){details.append(el('p','sbt-muted','Line-up not available yet.'));return;}
         details.append(el('div','sbt-muted',`Starting formation ${l.formation || 'unknown'} · ${l.active.length} listed on pitch${l.uncertain?' · incomplete substitution data':''}`));
         const rows=new Map();l.active.forEach(p=>{const parts=String(p.grid||'').split(':');const row=Number(parts[0])||99;const col=Number(parts[1])||99;if(!rows.has(row)) rows.set(row,[]);rows.get(row).push({p,col});});
@@ -279,12 +313,25 @@ const away=awayNames.map((name,i)=>({id:i+101,name,number:null,grid:awayGrids[i]
 const goal1={minute:42,extra:0,teamId:1,team:'Coventry',type:'Goal',detail:'Normal Goal',player:'Thomas-Asante',other:'',observedAt:now-3000};
 const card={minute:57,extra:0,teamId:2,team:'Ipswich',type:'Card',detail:'Yellow Card',player:'Fatawu',other:'',observedAt:now-1900};
 const events=[{minute:86,extra:0,teamId:1,team:'Coventry',type:'subst',detail:'Substitution',player:'Gboho',other:'Simms',observedAt:now-60},{minute:88,extra:0,teamId:1,team:'Coventry',type:'Goal',detail:'Normal Goal',player:'Thomas-Asante',other:'',observedAt:now-10}];
-function makeState(stage){const active=stage>=1?[...original.filter(p=>p.name!=='Gboho'),sub]:original;return {fixtureId:123,kickoff:now-5000,status:'2H',minute:[84,86,88][stage],extra:0,teams:{home:{id:1,name:'Coventry City',score:stage>=2?2:1},away:{id:2,name:'Ipswich Town',score:0}},lineups:{1:{teamId:1,formation:'4-3-3',active,bench:stage>=1?[]:[sub],off:stage>=1?[original[8]]:[],dismissed:[],uncertain:false},2:{teamId:2,formation:'4-2-3-1',active:away,bench:[],off:[],dismissed:[],uncertain:false}},events:[goal1,card,...events.slice(0,stage)],stats:{'Shots on Goal':{1:stage>=2?6:5,2:3},'Shots off Goal':{1:5,2:3},'Total Shots':{1:stage>=2?14:13,2:7},'Blocked Shots':{1:3,2:1},'Shots insidebox':{1:stage>=2?10:9,2:4},'Shots outsidebox':{1:4,2:3},'Fouls':{1:9,2:12},'Corner Kicks':{1:5,2:2},'Offsides':{1:2,2:1},'Ball Possession':{1:'58%',2:'42%'},'Yellow Cards':{1:null,2:1},'Red Cards':{1:null,2:null},'Goalkeeper Saves':{1:3,2:stage>=2?4:3},'Total passes':{1:498,2:361},'Passes accurate':{1:421,2:282},'Passes %':{1:'85%',2:'78%'},'expected_goals':{1:stage>=2?'1.72':'1.30',2:'0.86'},'goals_prevented':{1:null,2:null}}};}
+// Per-player stats are invented (only the two Thomas-Asante goals and Fatawu's booking are real). No assists are invented.
+// [name, rating, shots, on target, key passes, passes, accurate, tackles, interceptions, duels won, duels, dribbles won, dribbles, fouls, saves]
+const homeLines=[['Rushworth',7.1,0,0,0,31,24,0,0,1,1,0,0,0,3],['Mfuni',6.8,0,0,1,44,36,3,1,6,11,1,2,2,0],['Pinnock',7.0,1,0,0,58,52,2,3,7,10,0,0,1,0],['Thomas',7.3,1,1,0,61,57,1,4,8,11,0,0,0,0],['Van Ewijk',7.0,1,0,2,49,41,2,1,5,9,1,1,1,0],['Torp',7.2,2,1,3,52,46,2,1,6,10,1,2,1,0],['Rudoni',7.1,2,1,2,47,40,2,0,5,9,1,3,2,0],['Grimes',7.6,1,0,4,72,66,3,2,7,10,0,0,1,0],['Gboho',6.7,1,0,1,21,16,0,0,3,9,2,5,1,0],['Thomas-Asante',8.6,4,3,1,18,13,0,0,6,13,1,2,1,0],['Sakamoto',7.8,3,2,3,30,24,1,0,6,12,3,5,0,0]];
+const awayLines=[['Walton',6.9,0,0,0,36,25,0,0,1,1,0,0,0,4],['Davis',6.3,0,0,0,40,32,2,1,4,9,0,1,1,0],["O'Shea",6.4,0,0,0,49,43,1,2,5,9,0,0,2,0],['Diop',6.2,1,0,0,45,39,2,1,4,10,0,0,2,0],['Ouattara',6.3,0,0,1,38,30,3,0,5,11,1,2,1,0],['Palacios',6.5,1,1,1,44,38,1,1,4,8,0,1,2,0],['Lukic',6.2,1,0,0,39,33,2,0,3,9,0,0,2,0],['Philogene',6.4,1,1,1,22,17,0,0,4,11,2,6,1,0],['Enciso',6.6,2,1,2,27,20,0,0,4,10,1,4,0,0],['Fatawu',6.1,1,0,1,20,14,1,0,3,10,1,5,1,0],['Emersson',6.0,1,0,0,15,10,0,0,3,12,0,1,0,0]];
+function statLine(id,[name,rating,shots,on,kp,passes,acc,tkl,int,dw,d,drw,dr,fouls,saves],minutes,extra){return {id,name,number:null,pos:null,sub:false,minutes,rating,goals:0,assists:0,shots,shotsOn:on,keyPasses:kp,passes,passesAccurate:acc,tackles:tkl,interceptions:int,duels:d,duelsWon:dw,dribbles:dr,dribblesWon:drw,foulsCommitted:fouls,foulsDrawn:0,saves,conceded:0,yellow:0,red:0,...extra};}
+function makePlayers(stage,clockMin){
+  const home=homeLines.map((l,i)=>{const name=l[0],x={number:nums[i]};
+    if(name==='Thomas-Asante'){x.goals=stage>=2?2:1;if(stage<2){x.rating=7.6;x.shots=3;x.shotsOn=2;}}
+    return statLine(i+1,l,name==='Gboho'&&stage>=1?86:clockMin,x);});
+  if(stage>=1)home.push(statLine(12,['Simms',6.6,0,0,0,3,2,0,0,1,2,0,0,0,0],clockMin-86,{sub:true,number:9}));
+  const away=awayLines.map((l,i)=>statLine(i+101,l,clockMin,l[0]==='Fatawu'?{yellow:1}:{}));
+  return {'1':home,'2':away};
+}
+function makeState(stage){const active=stage>=1?[...original.filter(p=>p.name!=='Gboho'),sub]:original;return {fixtureId:123,kickoff:now-5000,status:'2H',minute:[84,86,88][stage],extra:0,teams:{home:{id:1,name:'Coventry City',score:stage>=2?2:1},away:{id:2,name:'Ipswich Town',score:0}},lineups:{1:{teamId:1,formation:'4-3-3',active,bench:stage>=1?[]:[sub],off:stage>=1?[original[8]]:[],dismissed:[],uncertain:false},2:{teamId:2,formation:'4-2-3-1',active:away,bench:[],off:[],dismissed:[],uncertain:false}},events:[goal1,card,...events.slice(0,stage)],players:makePlayers(stage,[84,86,88][stage]),stats:{'Shots on Goal':{1:stage>=2?6:5,2:3},'Shots off Goal':{1:5,2:3},'Total Shots':{1:stage>=2?14:13,2:7},'Blocked Shots':{1:3,2:1},'Shots insidebox':{1:stage>=2?10:9,2:4},'Shots outsidebox':{1:4,2:3},'Fouls':{1:9,2:12},'Corner Kicks':{1:5,2:2},'Offsides':{1:2,2:1},'Ball Possession':{1:'58%',2:'42%'},'Yellow Cards':{1:null,2:1},'Red Cards':{1:null,2:null},'Goalkeeper Saves':{1:3,2:stage>=2?4:3},'Total passes':{1:498,2:361},'Passes accurate':{1:421,2:282},'Passes %':{1:'85%',2:'78%'},'expected_goals':{1:stage>=2?'1.72':'1.30',2:'0.86'},'goals_prevented':{1:null,2:null}}};}
 const snapshots=[{observedAt:now-190,state:makeState(0)},{observedAt:now-60,state:makeState(1)},{observedAt:now-10,state:makeState(2)}];
 const posts=[['SkyBlue87','One more and this is done.',200],['HighfieldRoad','Ipswich have offered nothing going forward.',150],['CovFan81','Good sub that. Need some fresh legs.',59],['SkyBlue87','What a ball that is.',45],['HighfieldRoad','GOOOOOOOAL!',9],['CovFan81','BTA again! Get in!',4]].map(([author,text,age],i)=>({id:i+1,author,text,time:now-age}));
 let finished=false;
 const demoVotes={open:true,canVote:true,players:[...original,sub].map(p=>({id:p.id,name:p.name,average:null,count:0,mine:null,motm:0,myMotm:false}))};
-const finishedState={...makeState(2),status:'FT',minute:90,events:events.map(e=>({...e,observedAt:now-180}))};
+const finishedState={...makeState(2),status:'FT',minute:90,players:makePlayers(2,90),events:[goal1,card,...events].map(e=>({...e,observedAt:now-180}))};
 document.querySelector('#sbt-demo-final').addEventListener('click',e=>{finished=!finished;e.target.textContent=finished?'Preview live match':'Preview full-time';document.querySelector('[data-role=delay]').dispatchEvent(new Event('change'));});
 window.SbtMatchday.mount(document.querySelector('[data-sbt-matchday="demo"]'), async (delay,replay)=>{const cutoff=replay?Math.min(replay,now-delay):now-delay;return {threadId:42,fixtureId:123,delay,cutoff,snapshot:finished&&cutoff>=now-180?{observedAt:now-180,state:finishedState}:[...snapshots].reverse().find(s=>s.observedAt<=cutoff)||null,posts:posts.filter(p=>p.time<=cutoff),dataEnabled:true,replay:replay?cutoff:0,replayStart:now-220,replayEnd:now-delay,votes:finished&&!replay?demoVotes:null};});
 </script></html>

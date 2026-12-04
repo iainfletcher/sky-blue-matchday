@@ -24,6 +24,18 @@ with sync_playwright() as p:
     cov.click()
     assert 'Rushworth' in page.locator('[data-role=details]').inner_text()
     assert page.locator('#demo-report').get_by_role('table').count()==1
+    # Players tab: provider per-player stats, sorted by rating, team toggle, sortable headings
+    page.locator('[data-tab=players]').click()
+    rows=page.locator('.sbt-ptable tbody tr')
+    assert rows.first.locator('th').inner_text().startswith('Thomas-Asante'),rows.first.inner_text()
+    assert '8.6' in rows.first.inner_text() and rows.count()==12  # 11 starters + Simms, unused subs left out
+    page.get_by_role('button',name='Sort by API-Football match rating, updated during the match').click()
+    assert rows.first.locator('th').inner_text().startswith('Simms')  # ascending now
+    page.get_by_role('group',name='Team player stats').get_by_role('button',name='Ipswich Town').click()
+    assert 'Walton' in page.locator('.sbt-ptable').inner_text()
+    assert 'YC' in page.locator('.sbt-ptable tr',has_text='Fatawu').inner_text()
+    page.get_by_role('group',name='Team player stats').get_by_role('button',name='Coventry City').click()
+    page.locator('[data-tab=lineups]').click()
     page.locator('[data-role=delay]').select_option('30')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('1 – 0')")
     assert 'GOOOOOOOAL' not in messages.inner_text()
@@ -53,7 +65,11 @@ with sync_playwright() as p:
     page.locator('#sbt-demo-final').click()
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('Full-time')")
     page.locator('[data-tab=ratings]').click()
+    rush=page.locator('.sbt-rating',has_text='Rushworth')
+    assert 'stats rating shown after you rate' in rush.inner_text()  # no anchoring before you vote
+    assert '2 goals' in page.locator('.sbt-rating',has_text='Thomas-Asante').inner_text()
     page.locator('select[aria-label="Rating for Rushworth"]').select_option('8')
+    assert 'Stats rating 7.1' in rush.inner_text()
     assert '8.0 / 10' in page.locator('[data-role=details]').inner_text()
     page.locator('.sbt-rating').first.get_by_role('button',name='MOTM',exact=True).click()
     assert 'Your MOTM' in page.locator('[data-role=details]').inner_text()

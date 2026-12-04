@@ -20,6 +20,14 @@ check(R::season(strtotime('2027-06-30 UTC')),2026,'June belongs to previous seas
 check(R::season(strtotime('2027-07-01 UTC')),2027,'July starts season');
 check(count(R::summarize($rows)['rows']),3,'player transfer creates separate team row');
 check(R::summarize([row(1,1,1,1,'2026-08-01',0,1)])['rows'],[],'invalid rating totals ignored');
+// Provider stats: averaged over rated matches that have a rating; gap uses only matches with both.
+$st=['10:5'=>['rating'=>'7.5','goals'=>1,'assists'=>0],'11:5'=>['rating'=>null,'goals'=>0,'assists'=>2]];
+$q=R::summarize($rows,2026,1,$st)['rows'][0];
+check($q['stats'],'7.50','stats rating averaged where present');
+check($q['gap'],'+1.50','forum minus stats over the same matches (9.0 - 7.5)');
+check([$q['goals'],$q['assists']],[1,2],'goals and assists summed over rated matches');
+$q2=R::summarize($rows,2026,1)['rows'][1];
+check([$q2['stats'],$q2['gap'],$q2['goals']],[null,null,0],'no provider stats: blanks, not zeros');
 $db=new class {public $calls=0;public function fetchAll($sql,$ids){$this->calls++;if($ids!==[1,2])throw new RuntimeException('Unexpected visibility scope');return [];}};
 $report=new R($db);
 check($report->build([])['rows'],[],'no visible threads no report');

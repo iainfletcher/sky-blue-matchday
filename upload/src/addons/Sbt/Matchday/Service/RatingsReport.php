@@ -15,8 +15,12 @@ final class RatingsReport
      * Input grain: thread + fixture + player + team. Multiple visible threads
      * for the same fixture are combined before calculating the match average.
      * Count is rating submissions (not unique people across duplicate threads).
+     * $stats: provider stats keyed "fixture:player" => [rating, goals, assists], only for
+     * fixtures already in $rows. "Stats" averages the provider rating over rated matches that
+     * have one; "gap" is forum minus stats over matches that have both, so the two use the
+     * same games.
      */
-    public static function summarize(array $rows,int $season=0,int $teamId=0): array
+    public static function summarize(array $rows,int $season=0,int $teamId=0,array $stats=[]): array
     {
         $matches=[];$seasons=[];$teams=[];
         foreach ($rows as $row) {
@@ -43,9 +47,17 @@ final class RatingsReport
             foreach ($p['fixtures'] as $fixture) {
                 $total+=$fixture['sum'];$votes+=$fixture['count'];$means+=$fixture['sum']/$fixture['count'];
             }
+            $statSum=0;$statGames=0;$gapSum=0;$goals=0;$assists=0;
+            foreach ($p['fixtures'] as $fid=>$fixture) {
+                $st=$stats[$fid.':'.$p['playerId']]??null; if (!$st) continue;
+                $goals+=(int)$st['goals'];$assists+=(int)$st['assists'];
+                if ($st['rating']!==null && $st['rating']!=='') {$r=(float)$st['rating'];$statSum+=$r;$statGames++;$gapSum+=$fixture['sum']/$fixture['count']-$r;}
+            }
             $games=count($p['fixtures']);$avg=$means/$games;$weighted=$total/$votes;
             unset($p['fixtures'],$p['latest']);
-            $out[]=$p+['matches'=>$games,'votes'=>$votes,'average'=>number_format($avg,2,'.',''),'weighted'=>number_format($weighted,2,'.','')];
+            $out[]=$p+['matches'=>$games,'votes'=>$votes,'average'=>number_format($avg,2,'.',''),'weighted'=>number_format($weighted,2,'.',''),
+                'stats'=>$statGames?number_format($statSum/$statGames,2,'.',''):null,
+                'gap'=>$statGames?sprintf('%+.2f',$gapSum/$statGames):null,'goals'=>$goals,'assists'=>$assists];
         }
         usort($out,static fn($a,$b)=> ((float)$b['average']<=>(float)$a['average']) ?: ($b['matches']<=>$a['matches']) ?: ($b['votes']<=>$a['votes']) ?: strcasecmp($a['name'],$b['name']) ?: ($a['teamId']<=>$b['teamId']) ?: ($a['playerId']<=>$b['playerId']));
         rsort($seasons,SORT_NUMERIC);asort($teams,SORT_NATURAL|SORT_FLAG_CASE);
@@ -67,6 +79,13 @@ final class RatingsReport
               ORDER BY p.kickoff,p.thread_id';
             foreach ($this->db->fetchAll($sql,$chunk) as $row) $rows[]=$row;
         }
-        return self::summarize($rows,$season,$teamId);
+        $stats=[];
+        $fixtures=array_values(array_unique(array_map(static fn($r)=>(int)$r['fixture_id'],$rows)));
+        foreach (array_chunk($fixtures,200) as $chunk) {
+            $placeholders=implode(',',array_fill(0,count($chunk),'?'));
+            foreach ($this->db->fetchAll('SELECT fixture_id,player_id,rating,goals,assists FROM xf_sbt_match_player_stat WHERE fixture_id IN ('.$placeholders.')',$chunk) as $st)
+                $stats[(int)$st['fixture_id'].':'.(int)$st['player_id']]=['rating'=>$st['rating'],'goals'=>(int)$st['goals'],'assists'=>(int)$st['assists']];
+        }
+        return self::summarize($rows,$season,$teamId,$stats);
     }
 }

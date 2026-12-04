@@ -28,6 +28,7 @@ final class FeedCache
             $state=MatchState::annotateEvents(MatchState::project($rows[0]),$previous,$observed);
             $json=json_encode($state,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
             $this->db->query('INSERT INTO xf_sbt_match_snapshot (fixture_id,observed_at,payload) VALUES (?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload)',[$fixture,$observed,$json]);
+            if (in_array($state['status'],['FT','AET','PEN'],true)) $this->keepPlayerStats($fixture,$state,$observed);
             $used=$provider->used($observed);
             $interval=PollBudget::interval($state['status'],$used,$observed,$state['kickoff'],isset($state['minute'])?(int)$state['minute']:null,isset($state['extra'])?(int)$state['extra']:null);
             $next=$interval===null?($used>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow($observed):2147483647):$observed+$interval;
@@ -44,6 +45,17 @@ final class FeedCache
             // Do not log provider exceptions that may contain credentials.
             $next=$provider->used(time())>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow(time()):time()+300;
             $this->db->query('UPDATE xf_sbt_match_poll SET next_poll=? WHERE fixture_id=?',[$next,$fixture]);
+        }
+    }
+
+    /** Upserts at each terminal poll, so the 30-minute re-check can correct ratings. */
+    private function keepPlayerStats(int $fixture, array $state, int $observed): void
+    {
+        foreach ($state['players'] ?? [] as $team => $players) {
+            foreach ($players as $p) {
+                $this->db->query('INSERT INTO xf_sbt_match_player_stat (fixture_id,player_id,team_id,minutes,rating,goals,assists,observed_at) VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE team_id=VALUES(team_id),minutes=VALUES(minutes),rating=VALUES(rating),goals=VALUES(goals),assists=VALUES(assists),observed_at=VALUES(observed_at)',
+                    [$fixture,(int)$p['id'],(int)$team,min(65535,(int)$p['minutes']),$p['rating'],min(255,(int)$p['goals']),min(255,(int)$p['assists']),$observed]);
+            }
         }
     }
 

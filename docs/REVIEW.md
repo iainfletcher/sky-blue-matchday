@@ -72,13 +72,22 @@ No new API calls: the `fixtures?ids=` request already returns all of these.
 
 Using them costs no extra calls, only storage and UI. Other endpoints cost calls from the 95-a-day budget: the league table (`standings`, about 1 a day), `injuries` and `fixtures/headtohead`. Not built; owner to decide.
 
+## 0.3.0: Players tab and stats in the ratings review (owner's request)
+
+- **Players tab.** `MatchState::playerStats()` reads the `players` block of the existing `fixtures?ids=` response, so there are no extra API calls. Only players with minutes are kept. Null counts become 0; minutes and rating stay null if unknown; ratings outside 0–10 are dropped. Note the provider quirk: in fixture responses `passes.accuracy` is a **count** of accurate passes, not a percentage, and we show it as a count. The JS renders a sortable table per team, defaulting to rating. Snapshots grow by roughly 6 KB each (about 0.5 MB per match at 2-day retention).
+- **Ratings tab.** Each player shows minutes, goals and assists. The provider rating appears only after you've rated that player, which is a deliberate guard against anchoring. Also fixed B16 (singular "1 vote").
+- **Report.** New table `xf_sbt_match_player_stat`, created by install and by upgrade (`CREATE TABLE IF NOT EXISTS`, so no ALTER is needed), upserted at every FT/AET/PEN poll. That includes the 30-minute re-check, so late rating corrections land. `RatingsReport::summarize()` takes the stats map and adds `stats` (provider rating averaged over rated games that have one), `gap` (forum minus stats over games with both, so both sides cover the same games) and summed goals and assists. When there are no stats it shows blanks, not zeros.
+- **Demo.** Invented per-player stats, apart from the real goals and booking, with no invented assists. Also fixed a demo bug: the full-time state dropped the 42′ goal and the booking from Events.
+- **Tests.** 4 new match-state checks, 4 report checks, 1 feed-cache check (one upsert per player), and browser checks for sorting, the team toggle, unused substitutes and the held-back rating.
+- **Unverified:** whether the free plan returns `players` for the Championship, and whether API-Football's terms allow keeping their ratings indefinitely. The table holds only minutes, rating, goals and assists, but that is still their data. If the terms say no, drop the table and the report columns; the Players tab is unaffected.
+
 ## Still open
 
 - **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.
 - **B12:** replay hides posts edited after the replay moment (documented).
 - **B13:** UI strings are not phrases.
 - **B15 (found 4 Dec while screenshotting):** the Ratings tab lists everyone who played for both teams (`MatchState::players`) in one flat list with no team label. The demo shows only Coventry's players, so it hides this. On SBT that means about 28 rows with Ipswich's players mixed in. Fix options: rate only the configured team (`sbtMatchTeam`), or group the rows under team headings. Owner to choose.
-- **B16:** "1 MOTM votes" and "1 votes" (no singular form) in the Ratings tab.
+- ~~B16~~ fixed in 0.3.0.
 - **Load:** every viewer costs a full XF bootstrap plus about 5 SELECTs every 5 seconds. That is fine for dozens of viewers. For hundreds, add a shared feed cache per thread and delay bucket.
 - **Free API plan:** current-season access and display rights are unverified. A free key and one `fixtures?ids=` call settles it.
 - All the staging items in the README's acceptance list.

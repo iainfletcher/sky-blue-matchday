@@ -17,6 +17,16 @@ check($s['stats']['Shots']===[1=>10,2=>4]&&array_key_exists(1,$s['stats']['xG'])
 $corrected=$raw;$corrected['events']=array_slice($raw['events'],0,2);$corrected['goals']['home']=1;$cs=M::project($corrected);check($cs['teams']['home']['score']===1&&count($cs['lineups'][1]['active'])===3,'VAR correction / event deletion rebuilds state');
 $two=$raw;$two['events'][]=ev(66,'Card','Yellow Card',p(2,'Defender'));check(count(M::project($two)['lineups'][1]['dismissed'])===2,'second caution removes player');
 $bad=$raw;$bad['events'][]=ev(67,'subst','Substitution',p(99,'Unknown'),p(5,'Bench'));check(M::project($bad)['lineups'][1]['uncertain'],'unmatched substitution marks uncertainty');
+// Player stats, in the provider's documented shape (fixtures?ids= response).
+$ps=['players'=>[['team'=>['id'=>1],'players'=>[
+  ['player'=>['id'=>3,'name'=>'Forward'],'statistics'=>[['games'=>['minutes'=>60,'number'=>9,'position'=>'F','rating'=>'7.8','substitute'=>false],'goals'=>['total'=>2,'assists'=>null,'saves'=>null,'conceded'=>0],'shots'=>['total'=>4,'on'=>3],'passes'=>['total'=>20,'key'=>2,'accuracy'=>'15'],'tackles'=>['total'=>null],'duels'=>['total'=>9,'won'=>5],'cards'=>['yellow'=>0,'red'=>0]]]],
+  ['player'=>['id'=>5,'name'=>'Bench'],'statistics'=>[['games'=>['minutes'=>null,'rating'=>null,'substitute'=>true]]]],
+  ['player'=>['id'=>4,'name'=>'Sub'],'statistics'=>[['games'=>['minutes'=>30,'rating'=>'11.5','substitute'=>true]]]]]]]];
+$pp=M::project($raw+$ps)['players']['1'];
+check(count($pp)===2&&$pp[0]['id']===3,'unused substitutes are left out of player stats');
+check($pp[0]['rating']===7.8&&$pp[0]['goals']===2&&$pp[0]['assists']===0&&$pp[0]['shotsOn']===3&&$pp[0]['passesAccurate']===15,'player stats: nulls become 0, strings become numbers');
+check($pp[1]['rating']===null&&$pp[1]['sub']===true,'out-of-range rating dropped, not shown');
+check(M::project($raw)['players']===[],'no player coverage: empty');
 check(M::project([])['events']===[]&&M::project([])['teams']['home']['score']===null,'absent provider coverage');
 check(M::safeMessage('hello [SPOILER]secret[/SPOILER] world')==='hello [content hidden in live view] world','spoiler removed');
 check(!str_contains(M::safeMessage('[QUOTE]outer [QUOTE]inner[/QUOTE] secret[/QUOTE] hi'),'secret'),'nested quote fails closed');
