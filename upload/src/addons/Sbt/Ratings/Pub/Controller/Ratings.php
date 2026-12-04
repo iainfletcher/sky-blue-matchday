@@ -48,13 +48,18 @@ class Ratings extends AbstractController
         $service=$this->service(); $now=time();
         $row=$service->get((int)$thread->thread_id);
         $out=['threadId'=>(int)$thread->thread_id,'reportUrl'=>$this->buildLink('sbt-ratings/report')];
-        if (!$row || !Threads::players($row)) $out['status']='unrecognised';
-        else {
+        if ($row && Threads::players($row)) {
             // A failed rebuild (e.g. a lock timeout under load) shows the last good figures rather than an error.
             try { $row=$service->sync($row,$now); } catch (\Throwable $e) { \XF::logException($e,false,'Sky Blue Player Ratings sync: '); }
+        }
+        // Sync may invalidate the opening roster. Check again before invoking the optional
+        // stats bridge (which requires an array) or offering the ballot composer.
+        $players=$row?Threads::players($row):null;
+        if (!$players) $out['status']='unrecognised';
+        else {
             $visitor=\XF::visitor();
             $summary=$service->summary($row,(int)$visitor->user_id);
-            $stats=($source=$this->statsSource())?$source(['thread_id'=>$thread->thread_id,'title'=>$thread->title,'post_date'=>$thread->post_date,'node_id'=>$thread->node_id],Threads::players($row)):[];
+            $stats=($source=$this->statsSource())?$source(['thread_id'=>$thread->thread_id,'title'=>$thread->title,'post_date'=>$thread->post_date,'node_id'=>$thread->node_id],$players):[];
             foreach ($summary['players'] as &$p) $p['stats']=$stats[$p['key']]??null;
             unset($p);
             $myPost=$summary['myPostId']?$this->em()->find('XF:Post',$summary['myPostId']):null;
