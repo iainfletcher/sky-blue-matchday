@@ -29,7 +29,7 @@ final class FeedCache
             $json=json_encode($state,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
             $this->db->query('INSERT INTO xf_sbt_match_snapshot (fixture_id,observed_at,payload) VALUES (?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload)',[$fixture,$observed,$json]);
             $used=$provider->used($observed);
-            $interval=PollBudget::interval($state['status'],$used,$observed,$state['kickoff']);
+            $interval=PollBudget::interval($state['status'],$used,$observed,$state['kickoff'],isset($state['minute'])?(int)$state['minute']:null,isset($state['extra'])?(int)$state['extra']:null);
             $next=$interval===null?($used>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow($observed):2147483647):$observed+$interval;
             // Terminal state wins over the quota reset, after one re-check 30 minutes later
             // to pick up late corrections (score/VAR fixes, a wrongly reported FT).

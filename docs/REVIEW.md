@@ -42,6 +42,17 @@ These need a staging install.
 
 `demo.html` embeds the JS word for word. Run `python3 tests/sync_demo.py` after editing the JS; `check_package.py` fails if the two drift apart.
 
+## 0.2.2: live polling speeds up through the match (owner's decision)
+
+0.2.1 spent the budget first come, first served: 60s from kick-off, slowing to 90/120/180s as calls ran out. That put the slowest updates in the last 20 minutes, exactly when late goals happen. `PollBudget::interval()` now spreads the remaining daily calls over the rest of the match by weight (first half ×1, 46'–70' ×1.5, 70'–FT ×3), keeping reserves for half-time (3), possible extra time (8) and retries (3). It recalculates after every call from the provider's match minute.
+
+Simulated on a match clock (`tests/test_free_first.php`):
+- League match from kick-off: ~127s, then ~86s, then ~45s; 82 of 95 calls.
+- Cup match: extra time ~5 minutes, penalties 60s, staying inside 95.
+- 40 calls already spent elsewhere: ~238s, ~166s, ~91s; still faster late.
+
+The ×3 weighting for the closing stage is more than goal-timing statistics alone justify; that's deliberate, and the weights are constants in `liveShape()`. The trade-off: first-half data is about two minutes behind at worst, against one minute before.
+
 ## Still open
 
 - **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.
