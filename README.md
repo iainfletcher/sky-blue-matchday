@@ -2,7 +2,7 @@
 
 An independent XenForo 2.3 add-on for Sky Blues Talk (not affiliated with the forum). Existing match threads remain canonical. The add-on adds a dedicated live match centre, not a second chat database or a replacement for the forum.
 
-**Status: staging candidate, NOT production-verified.** The PHP match projection and the actual UI JavaScript have been tested locally; no licensed XenForo instance, owner access, real API key or live API response was available. Verify all XenForo integration points on a staging installation first.
+**Status: staging candidate, NOT production-verified.** See `docs/REVIEW.md` for the latest review and `CHECKPOINT.md` for branch state. The PHP match projection and the actual UI JavaScript have been tested locally; no licensed XenForo instance, owner access, real API key or live API response was available. Verify all XenForo integration points on a staging installation first.
 
 ## Installation for the owner
 
