@@ -9,6 +9,16 @@ final class PollBudget
     public static function day(int $now): int { return (int)gmdate('Ymd', $now); }
     public static function tomorrow(int $now): int { return (int)(floor($now / 86400) + 1) * 86400; }
 
+    public const TERMINAL = ['FT','AET','PEN','CANC','ABD','AWD','WO'];
+    public const NEVER = 2147483647;
+
+    /** First terminal snapshot: one more look in 30 minutes. Terminal twice in a row: stop. */
+    public static function afterTerminal(string $status, string $previous, int $now, int $next): int
+    {
+        if (!in_array($status, self::TERMINAL, true)) return $next;
+        return in_array($previous, self::TERMINAL, true) ? self::NEVER : $now + 1800;
+    }
+
     public static function interval(string $status, int $used, int $now, int $kickoff): ?int
     {
         if ($used >= self::DAILY_LIMIT) return null;

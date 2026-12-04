@@ -132,6 +132,25 @@ final class MatchState
         return $now+30;
     }
 
+    /** XF BB code tags whose markup is dropped and whose inner text is kept. */
+    private const PLAIN_TAGS = 'b|i|u|s|color|font|size|url|email|user|left|center|right|justify|indent|list|\\*|plain|code|icode|php|html|heading|table|tr|th|td|sub|sup|hr';
+
+    /**
+     * Run after safeMessage(): turns remaining BB code into readable plain text, e.g.
+     * [USER=5]@Dave[/USER] -> @Dave, [URL unfurl="true"]https://x[/URL] -> https://x,
+     * [URL='https://x']link[/URL] -> link (https://x). Unknown/custom tags are left as typed.
+     */
+    public static function plainText(string $message): string
+    {
+        // Links with a separate label keep their target so nothing is hidden behind a word.
+        $message = preg_replace_callback('~\\[url=([\'"]?)([^\\]\'"]*)\\1\\](.*?)\\[/url\\]~is', static function ($m) {
+            $label = trim($m[3]); $href = trim($m[2]);
+            return ($label === '' || $label === $href) ? $href : $label.' ('.$href.')';
+        }, $message) ?? $message;
+        $message = preg_replace('~\\[/?(?:'.self::PLAIN_TAGS.')(?:=[^\\]]*)?(?:\\s[^\\]]*)?\\]~i', '', $message) ?? $message;
+        return trim(preg_replace("~\n{3,}~", "\n\n", $message) ?? $message);
+    }
+
     public static function safeMessage(string $message): string
     {
         $message = preg_replace('~\\[(quote|spoiler|ispoiler|hide|media|img|attach)(?:=[^\\]]*)?\\].*?\\[/\\1\\]~is', '[content hidden in live view]', $message) ?? '';

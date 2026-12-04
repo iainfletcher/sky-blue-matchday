@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates>
-<template type="public" title="sbt_matchday" version_id="1000020" version_string="0.2.0 Alpha"><![CDATA[<xf:title>Sky Blue Matchday</xf:title>
+<template type="public" title="sbt_matchday" version_id="20110" version_string="0.2.1 Alpha"><![CDATA[<xf:title>Sky Blue Matchday</xf:title>
 <xf:css src="sbt_matchday.less" />
 <xf:js src="sbt/matchday/matchday.js" />
 <div class="sbt-md" data-sbt-matchday="1" data-thread="{$thread.thread_id}" data-feed="{{ link('sbt-matchday/feed', null, {'thread_id': $thread.thread_id}) }}">
@@ -43,7 +43,7 @@
   </div>
 </div>
 ]]></template>
-<template type="public" title="sbt_matchday.less" version_id="1000020" version_string="0.2.0 Alpha"><![CDATA[.sbt-md { --sbt-blue:#76c5ed; --sbt-ink:#102f48; --sbt-line:rgba(130,150,170,.28); }
+<template type="public" title="sbt_matchday.less" version_id="20110" version_string="0.2.1 Alpha"><![CDATA[.sbt-md { --sbt-blue:#76c5ed; --sbt-ink:#102f48; --sbt-line:rgba(130,150,170,.28); }
 .sbt-md * { box-sizing:border-box; }
 .sbt-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px; }
 .sbt-controls > div { flex:1; min-width:150px; }
@@ -103,7 +103,7 @@
 .sbt-controls input[type=range] { max-width:100%; }
 .sbt-vote-form { display:none!important; }
 ]]></template>
-<template type="public" title="sbt_matchday_report" version_id="1000020" version_string="0.2.0 Alpha"><![CDATA[<xf:title>Community player ratings</xf:title>
+<template type="public" title="sbt_matchday_report" version_id="20110" version_string="0.2.1 Alpha"><![CDATA[<xf:title>Community player ratings</xf:title>
 <xf:css src="sbt_matchday.less" />
 <div class="sbt-md">
   <p class="blockMessage">Ratings are submitted by forum members after full-time. The main score weights each rated match equally; the vote-weighted score weights each submission equally. Only matches in threads you can currently view are included. No football API calls are needed to view this report.</p>

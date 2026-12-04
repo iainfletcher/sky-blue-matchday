@@ -1,70 +1,58 @@
-# Code review — 4 December 2026
+# Review and fixes — 4 December 2026
 
-Reviewer: Claude (Claude Code session). Scope: all three branches, `main` (0.1.0 alpha), `task/matchday-free-first` (a fragment) and `task/matchday-zero-cost` (0.2.0 alpha, the most complete).
+Reviewer: Claude (Claude Code session). This is the second pass. It covers `main` after PR #1, which merged `task/matchday-zero-cost` as 0.2.0, plus the fixes in 0.2.1.
 
-Requirement under review: a live match-day add-on for the Sky Blues Talk XenForo forum. It must be easy for the forum owner (not us) to install, and easy to test alongside the forum's existing automated match threads.
+## Checked against the live forum (public GET requests only)
 
-## What was checked, and how
+| Fact | How it was confirmed |
+|------|---------------------|
+| XenForo **2.3** | `<html data-xf="2.3">`, `preamble.min.js` (new in 2.3) |
+| Friendly URLs, Cloudflare in front, XenBase style, Tapatalk, `sv/` add-ons | Page source and headers |
+| Match threads: node **7**, prefix **4**, started by "Nick" | `data-container-key="node-7"` on a thread page, `prefix_id=4` on the forum list, `data-author` |
+| Title format `Coventry City vs Ipswich Town (H) - venue - date` | Forum list; a test now uses this exact title |
+| **JSON requests need `_xfToken`, GETs included** | Without a token: HTTP 400 "Security error occurred". With the guest token and cookie: 200 `{status:"ok",html:{…}}` |
+| `setJsonParams` values come back at the top level | XF's own `action.min.js` reads `a.reactionList`, and `defaultAjaxSuccess` reads `a.message` and `a.redirect` from the response root |
+| `XF.config.csrf` is present, and KeepAlive refreshes it and every `input[name=_xfToken]` | Page source, and `XF.KeepAlive` in `core-compiled.js` |
+| How `XF.ajax` sends requests | `X-Requested-With`, `Accept: application/json`, `_xfResponseType`, `_xfToken` (from `core-compiled.js`) |
+| Default `Cache-Control: private, no-cache, max-age=0`, and Cloudflare `DYNAMIC` | Response headers. Personalised JSON won't be cached even if the add-on's own `header()` call is overridden. |
+| `sbt-matchday` route prefix is free | `/sbt-matchday/` returns 404 |
 
-- `php -l` on every PHP file and `node --check` on the JS: all pass, on both `main` and `zero-cost`.
-- All `_data/*.xml` parse.
-- `MatchState::project()` was run on a synthetic fixture: the yellow card, the substitution and the red card for a substitute all came out right.
-- `safeMessage()` was run on a real-looking post. It hides the quote, but the raw BBCode is left in (bug B3 below).
-- Both `demo.html` files were driven in Chromium, through every tab, a 90-second delay and replay. No JS errors.
-- The only test file that exists (`tests/test_poll_budget.php`, on `free-first`) **fails** against the `zero-cost` `PollBudget`: PST now returns 86400 rather than null. The test was never updated.
-- The live forum's public pages were checked. Match threads are created days before kickoff by the user **Nick**, in node **7** (Coventry City General Chat), with prefix **4** ("Match Thread"). Titles look like `Coventry City vs Ipswich Town (H) - Coventry Building Society Arena - Tue 1st December (8pm KO)`. One thread reached 42 pages.
+**Not checkable from outside:**
+- the PHP version (the add-on needs 8.0+; the installer refuses cleanly if it's older);
+- whether `</xf:title>` exists in XenBase's customised `thread_view` (the template modification depends on it);
+- the reply endpoint's behaviour on POST (I didn't post to a forum we don't own);
+- how session activity handles XHR requests;
+- the archive import itself.
 
-**Not checked: nothing has ever run inside XenForo.** Every XF integration point (routes, the JSON view, template modifications, the reply endpoint, CSRF, the option import) is unverified. The same goes for the API: no real API-Football response has been used.
+These need a staging install.
 
-## Bugs
+## Fixed in 0.2.1
 
-Severity: **High** means fix it before anyone installs it. **Medium** means fix it before a live match. **Low** means fix it when convenient.
+| # | Was | Fix | Test |
+|---|-----|-----|------|
+| **S1** | **Showstopper:** the feed fetch sent no `_xfToken`. Confirmed live: XF 2.3 answers 400, so the centre would never have loaded for anyone. | It now sends `_xfToken` (fresh from `XF.config.csrf`, falling back to `<html data-csrf>`), `X-Requested-With` and `Accept`. The vote and reply POSTs also refresh the token. | `tests/test_feed_client.py`, which fails against the 0.2.0 JS |
+| B1 | Every poll ran INSERT plus UPDATE on one hot row | Read `next_poll` first, and write only when a poll is due | `tests/test_feed_cache.php` |
+| B3 | The chat showed raw BBCode (`[USER=5]`, `[URL unfurl="true"]`, `[B]`) | `MatchState::plainText()` after `safeMessage()`. Labelled links keep their target. Custom tags and plain brackets are left alone. | 7 cases in `test_match_state.php` |
+| B4 | Ignoring the thread starter (Nick starts every match thread) gave a 404 for the centre and an empty report | Removed. Ignore still applies to each post. | Not testable without XF |
+| B6 | The ratings tab rebuilt every 5 seconds and destroyed an open dropdown | It skips the rebuild while a rating select has focus | Browser demo |
+| B7 | The fixture matcher needed the provider's name inside the title | New option, **Opponent name aliases**, prefilled for Wolves, QPR, West Brom and others. It still fails closed if the match is ambiguous. | 5 cases in `test_free_first.php` |
+| B8 | It polled for ever after the centre was switched off | It stops on 403/404 ("Match centre closed") or 400 ("Session expired · refresh"), and backs off 5→60 seconds on other errors | `test_feed_client.py` |
+| B9 | `version_id` 1000020 meant 1.0.0 in XF's scheme | 0.2.1 Alpha = **20110**. `check_package.py` now enforces the scheme. Safe now because it has never been installed. | `check_package.py` |
+| B14 | It never re-polled after full time | One re-check 30 minutes after the first terminal status, then stop | 4 cases in `test_free_first.php` |
 
-| # | Sev | Branch | Where | Problem |
-|---|-----|--------|-------|---------|
-| B1 | High | both | `FeedCache::refresh` | Every feed request (every viewer, every 5 seconds) runs `INSERT IGNORE` and then `UPDATE` on the same row of `xf_sbt_match_poll`. That is two writes on one hot row per request. Three hundred viewers means about 120 writes a second on a host we don't control. Fix: read `next_poll` with a plain SELECT first, and only try the lease when it is due. |
-| B2 | High | zero-cost | `FixtureCatalog::resolve` | For the manual thread, every feed request runs `INSERT … ON DUPLICATE KEY UPDATE` into `xf_sbt_match_thread`. That is a third write per poll. Write it only when the value has changed. |
-| B3 | High (UX) | both | `MatchState::safeMessage` | The chat shows **raw BBCode**: `[USER=55]@Dave[/USER]`, `[B]`, `[URL=…]`. Every @mention and link will look broken. Use XF's `stringFormatter()->stripBbCode($msg, ['stripQuote'=>true])`, or render with a restricted BB code rule set. |
-| B4 | Medium | both | `configuredThread` | If the visitor ignores the thread starter, the whole centre returns 404. The automated threads are all started by **Nick**, so anyone who ignores Nick loses the feature. Drop that check. Ignore is already applied per post. |
-| B5 | Medium | both | JS `tick()` | The feed `fetch` doesn't send `X-Requested-With: XMLHttpRequest`. XF probably treats each poll as a page view, which updates session activity and puts "viewing unknown page" on the online list. Unverified; check on staging. The reply and vote fetches already send the header. |
-| B6 | Medium | zero-cost | JS ratings tab | Once votes open, any change in anyone's vote rebuilds the ratings tab every 5 seconds. A dropdown someone has open gets destroyed mid-choice. Update the counts in place, or skip the rebuild while a control has focus. |
-| B7 | Medium | zero-cost | `FixtureMatcher` | Matching needs the opponent's API name, word for word, inside the thread title. That works for "Ipswich" and "Manchester United". It fails wherever the API's short name isn't in the forum's long name, e.g. API "Wolves" against "Wolverhampton Wanderers". It fails closed (shows chat only), which is right, but it needs an alias table and an admin override per thread. |
-| B8 | Medium | both | JS | When the add-on is disabled or the thread stops matching, the feed returns 404. The client then shows "Connection lost · retrying" and keeps polling every 5 seconds for ever. Stop polling, or back off, on a 404. |
-| B9 | Low | both | `addon.json` | `version_id` 1000010/1000020 means 1.0.0 Alpha 1/2 in XF's scheme, not 0.1/0.2. It is consistent today, but moving to the correct ids later (e.g. 20010) would look like a downgrade. Fix it before the first real install. |
-| B10 | Low | zero-cost | `PollBudget::DAILY_LIMIT` | The cap of 95 is hard-coded. A paid key would still be held to 95 calls a day. Make it an option. |
-| B11 | Low | both | controller | `header('Cache-Control…')` uses raw PHP, and XF's own response headers will probably override it. Use `$this->app()->response()->header()`. |
-| B12 | Low | zero-cost | replay | The query excludes any post edited after the replay moment, so edited posts vanish from replays for good. |
-| B13 | Low | both | template | The UI text is hard-coded English, not phrases, so the owner can't change the wording without editing the template. |
-| B14 | Low | zero-cost | `FeedCache` | At FT/AET/PEN, `next_poll` is set to "never". A later score correction is never fetched, and neither is a wrong FT status that the provider later revises. |
+`demo.html` embeds the JS word for word. Run `python3 tests/sync_demo.py` after editing the JS; `check_package.py` fails if the two drift apart.
 
-## Feature completeness against the requirement
+## Still open
 
-**Integration with the existing match threads.** `main` needs an admin to type a thread ID and a fixture ID into the options before every match. That's a non-starter for an owner who isn't us. `zero-cost` fixes this: set node = 7 and prefix = 4, and every automated match thread gets the button and the chat view with no work per match. Add the API team ID and season, and it finds the fixture by itself. This is the right design, and it fits how the forum actually works. **Base all further work on `zero-cost`.**
+- **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.
+- **B12:** replay hides posts edited after the replay moment (documented).
+- **B13:** UI strings are not phrases.
+- **Load:** every viewer costs a full XF bootstrap plus about 5 SELECTs every 5 seconds. That is fine for dozens of viewers. For hundreds, add a shared feed cache per thread and delay bucket.
+- **Free API plan:** current-season access and display rights are unverified. A free key and one `fixtures?ids=` call settles it.
+- All the staging items in the README's acceptance list.
 
-**What's there.** It reuses the forum's own thread, so it doesn't fork the discussion. It has a delayed chat mirror, posting through XF's own reply endpoint (so permissions, CSRF and moderation are kept), a score, events, inferred line-ups, stats, event markers in the chat, replay, and post-match ratings and man of the match. It's off by default, it makes no edits to XF's core files, and uninstalling leaves the threads alone.
+## Why this might be wrong
 
-**Missing or weak:**
-- **No tests in the repo.** The README cites `tests/test_match_state.php`, `build_demo.py` and `test_browser.py`, but none of them were ever committed. The one test that exists fails against the current code.
-- **No XenForo verification at all** (see above). This is the biggest risk, and only a staging install can retire it.
-- **Free-plan data is the weak link.**
-  - I *believe* API-Football's free plan has refused current seasons ("try from 2021 to 2023"), but I couldn't confirm it from official sources. If that's still true, the zero-cost branch shows chat only.
-  - Even if the season is covered, the 95-call budget means the score is polled every 2–3 minutes in the last 20 minutes of a match. The chat will beat the scoreboard by minutes.
-  - Display and redistribution rights on the free plan are unverified.
-- Chat only: no avatars, reactions, quoting, or links back to posts (`url` is sent but never used).
-- No admin "test connection" button. The owner can't tell a bad key from a quiet API.
-- Load: every viewer makes a full XF bootstrap plus about 6 queries every 5 seconds. Fixing B1 and B2 helps, but a shared cached feed per (thread, delay bucket) would be the real fix before a big match.
-
-**Repo hygiene.** There are three branches, two contradictory `CHECKPOINT.md` files, and a README that describes `main` (30-second polling) while the work lives on `zero-cost`. Merge `zero-cost` into `main` once B1–B4 are fixed, then delete the other branches.
-
-## Recommended next steps (in order)
-
-1. Fix B1–B4 and B8 on `zero-cost`, and commit real tests: the projection, the poll budget, the fixture matcher, and the browser demo.
-2. **You can do this yourself, without the forum:** register a free API-Football key and call `fixtures?ids=<a recent Coventry match>` and `fixtures?team=1346&season=2026`. Check the team ID first; 1346 is from memory. Run `MatchState::project` on the result. That settles season access and the real response shape in an hour.
-3. Give the owner a one-page install sheet: upload the ZIP, set node 7 / prefix 4, leave it disabled, preview at `/sbt-matchday/?thread_id=N`, then enable. A XenForo licence permits a test install, so ask the owner to try it there first.
-4. Pilot one match in chat-only mode (no API key). That tests the XF side with zero data risk.
-
-## Why this review might be wrong
-
-- I don't have XenForo source here. My claims about XF behaviour (B5's session activity, B11's header override, the JSON view working with an empty template) are from memory of XF 2.x and may be off in 2.3.
-- The free-plan season restriction is from memory of community reports, not the official docs.
-- The load figures are back-of-envelope. A well-provisioned host may shrug off 120 small writes a second.
+- The CSRF finding was made as a guest. A logged-in member gets the same check with their own token, and the fix handles both cases. Even so, logged-in behaviour was not observed directly.
+- The plain-text conversion is my own regex, not XF's BB code parser. Unusual nesting might produce odd text. It can't leak spoilers, because `safeMessage()` runs first.
+- The alias defaults are from my memory of the provider's short names. Wrong ones are harmless: they fail closed, and the owner can edit them.

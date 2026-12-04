@@ -1,24 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <phrases>
-<phrase title="option_group.sbtMatchday" version_id="1000020" version_string="0.2.0 Alpha">Sky Blue Matchday</phrase>
-<phrase title="option_group_desc.sbtMatchday" version_id="1000020" version_string="0.2.0 Alpha">Configure the active match thread and live data feed.</phrase>
-<phrase title="option.sbtMatchEnabled" version_id="1000020" version_string="0.2.0 Alpha">Enable matchday centre</phrase>
-<phrase title="option_explain.sbtMatchEnabled" version_id="1000020" version_string="0.2.0 Alpha">Enable after configuring a manual thread or automatic node and prefix. Data is optional. Disable to roll back immediately.</phrase>
-<phrase title="option.sbtMatchThread" version_id="1000020" version_string="0.2.0 Alpha">Match thread ID</phrase>
-<phrase title="option_explain.sbtMatchThread" version_id="1000020" version_string="0.2.0 Alpha">The number at the end of the existing XenForo match thread URL.</phrase>
-<phrase title="option.sbtMatchFixture" version_id="1000020" version_string="0.2.0 Alpha">API-Football fixture ID</phrase>
-<phrase title="option_explain.sbtMatchFixture" version_id="1000020" version_string="0.2.0 Alpha">Optional fixture ID from your API-Football dashboard. Zero is chat-only. Check home and away teams before going live.</phrase>
-<phrase title="option.sbtMatchApiKey" version_id="1000020" version_string="0.2.0 Alpha">API-Football key</phrase>
-<phrase title="option_explain.sbtMatchApiKey" version_id="1000020" version_string="0.2.0 Alpha">Direct API-Sports key; stored in XenForo options and visible to authorised administrators. Never share it. Leave blank for chat-only mode.</phrase>
-<phrase title="option.sbtMatchAutoNode" version_id="1000020" version_string="0.2.0 Alpha">Forum node ID</phrase>
-<phrase title="option_explain.sbtMatchAutoNode" version_id="1000020" version_string="0.2.0 Alpha">Automatic chat links only in this node; zero disables automatic mode.</phrase>
-<phrase title="option.sbtMatchAutoPrefix" version_id="1000020" version_string="0.2.0 Alpha">Match thread prefix ID</phrase>
-<phrase title="option_explain.sbtMatchAutoPrefix" version_id="1000020" version_string="0.2.0 Alpha">Required with node ID; zero disables automatic mode.</phrase>
-<phrase title="option.sbtMatchTeam" version_id="1000020" version_string="0.2.0 Alpha">API-Football team ID</phrase>
-<phrase title="option_explain.sbtMatchTeam" version_id="1000020" version_string="0.2.0 Alpha">Optional; required for fixture auto-discovery.</phrase>
-<phrase title="option.sbtMatchSeason" version_id="1000020" version_string="0.2.0 Alpha">API-Football season (start year)</phrase>
-<phrase title="option_explain.sbtMatchSeason" version_id="1000020" version_string="0.2.0 Alpha">Optional; e.g. 2026 for 2026/27, if your free plan covers it.</phrase>
-<phrase title="option.sbtMatchArchiveDays" version_id="1000020" version_string="0.2.0 Alpha">Snapshot retention days</phrase>
-<phrase title="option_explain.sbtMatchArchiveDays" version_id="1000020" version_string="0.2.0 Alpha">1–30, default 2; increase only if provider storage rights permit. Cleanup runs on successful refresh.</phrase>
-<phrase title="cron_entry.sbtMatchdayCleanup" version_id="1000020" version_string="0.2.0 Alpha">Sky Blue Matchday cleanup</phrase>
+<phrase title="option_group.sbtMatchday" version_id="20110" version_string="0.2.1 Alpha">Sky Blue Matchday</phrase>
+<phrase title="option_group_desc.sbtMatchday" version_id="20110" version_string="0.2.1 Alpha">Configure the active match thread and live data feed.</phrase>
+<phrase title="option.sbtMatchEnabled" version_id="20110" version_string="0.2.1 Alpha">Enable matchday centre</phrase>
+<phrase title="option_explain.sbtMatchEnabled" version_id="20110" version_string="0.2.1 Alpha">Enable after configuring a manual thread or automatic node and prefix. Data is optional. Disable to roll back immediately.</phrase>
+<phrase title="option.sbtMatchThread" version_id="20110" version_string="0.2.1 Alpha">Match thread ID</phrase>
+<phrase title="option_explain.sbtMatchThread" version_id="20110" version_string="0.2.1 Alpha">The number at the end of the existing XenForo match thread URL.</phrase>
+<phrase title="option.sbtMatchFixture" version_id="20110" version_string="0.2.1 Alpha">API-Football fixture ID</phrase>
+<phrase title="option_explain.sbtMatchFixture" version_id="20110" version_string="0.2.1 Alpha">Optional fixture ID from your API-Football dashboard. Zero is chat-only. Check home and away teams before going live.</phrase>
+<phrase title="option.sbtMatchApiKey" version_id="20110" version_string="0.2.1 Alpha">API-Football key</phrase>
+<phrase title="option_explain.sbtMatchApiKey" version_id="20110" version_string="0.2.1 Alpha">Direct API-Sports key; stored in XenForo options and visible to authorised administrators. Never share it. Leave blank for chat-only mode.</phrase>
+<phrase title="option.sbtMatchAutoNode" version_id="20110" version_string="0.2.1 Alpha">Forum node ID</phrase>
+<phrase title="option_explain.sbtMatchAutoNode" version_id="20110" version_string="0.2.1 Alpha">Automatic chat links only in this node; zero disables automatic mode.</phrase>
+<phrase title="option.sbtMatchAutoPrefix" version_id="20110" version_string="0.2.1 Alpha">Match thread prefix ID</phrase>
+<phrase title="option_explain.sbtMatchAutoPrefix" version_id="20110" version_string="0.2.1 Alpha">Required with node ID; zero disables automatic mode.</phrase>
+<phrase title="option.sbtMatchTeam" version_id="20110" version_string="0.2.1 Alpha">API-Football team ID</phrase>
+<phrase title="option_explain.sbtMatchTeam" version_id="20110" version_string="0.2.1 Alpha">Optional; required for fixture auto-discovery.</phrase>
+<phrase title="option.sbtMatchSeason" version_id="20110" version_string="0.2.1 Alpha">API-Football season (start year)</phrase>
+<phrase title="option_explain.sbtMatchSeason" version_id="20110" version_string="0.2.1 Alpha">Optional; e.g. 2026 for 2026/27, if your free plan covers it.</phrase>
+<phrase title="option.sbtMatchArchiveDays" version_id="20110" version_string="0.2.1 Alpha">Snapshot retention days</phrase>
+<phrase title="option_explain.sbtMatchArchiveDays" version_id="20110" version_string="0.2.1 Alpha">1–30, default 2; increase only if provider storage rights permit. Cleanup runs on successful refresh.</phrase>
+<phrase title="cron_entry.sbtMatchdayCleanup" version_id="20110" version_string="0.2.1 Alpha">Sky Blue Matchday cleanup</phrase>
+<phrase title="option.sbtMatchAliases" version_id="20110" version_string="0.2.1 Alpha">Opponent name aliases</phrase>
+<phrase title="option_explain.sbtMatchAliases" version_id="20110" version_string="0.2.1 Alpha">For automatic fixture discovery. One club per line: provider name = names used in match thread titles, comma separated. Only needed when the provider's name is not already in the title.</phrase>
 </phrases>

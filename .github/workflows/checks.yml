@@ -18,6 +18,7 @@ jobs:
           php tests/test_match_state.php
           php tests/test_free_first.php
           php tests/test_ratings_report.php
+          php tests/test_feed_cache.php
           python3 tests/check_package.py
       - name: Browser checks
         run: |
@@ -25,6 +26,7 @@ jobs:
           .venv/bin/pip install playwright==1.56.0
           .venv/bin/python -m playwright install --with-deps chromium
           .venv/bin/python tests/test_browser.py
+          .venv/bin/python tests/test_feed_client.py
       - name: Build installer
         run: python3 package.py
       - uses: actions/upload-artifact@v4
