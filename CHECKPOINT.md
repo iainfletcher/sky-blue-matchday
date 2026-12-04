@@ -1,2 +1,2 @@
-# Free-first checkpoint
-Implemented daily quota, adaptive polling, opt-in prefix matching and fixture discovery, event markers, replay and post-match ratings/MOTM. Runtime source committed; pending verification, README, CI packaging and final PR. No live XenForo integration or provider key.
+# Sky Blue Matchday 0.2.0 Alpha
+Free-first runtime, automatic fixture matching, event markers, replay, ratings/MOTM, cleanup cron, documentation, PHP/Chromium tests and CI packaging are committed. No paid services required for chat; optional feed limited to 95 attempts per UTC day. Tests have been authored, not yet verified against a licensed XF installation or a live API key. Next: verify CI and actual XF staging install, permissions, native posting, provider coverage/licensing and concurrent database leases. Do not merge or deploy without review.

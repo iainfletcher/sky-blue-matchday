@@ -68,9 +68,9 @@ class Matchday extends AbstractController
         $now = time(); $delay = MatchState::delay($this->filter('delay','uint'));
         $cutoff = MatchState::cutoff($now,$delay);
         $key=trim((string)$this->options()->sbtMatchApiKey);
-        $fixture=(new FixtureCatalog())->resolve($thread,$this->options(),$key,$now);
-        $cache = new FeedCache();
         $replay=$this->filter('replay','uint');
+        $fixture=(new FixtureCatalog())->resolve($thread,$this->options(),$key,$now,!$replay);
+        $cache = new FeedCache();
         if (!$replay) $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays);
         $liveCutoff=$delay?$cutoff:time();
         // Turning off data also suppresses cached data immediately.
@@ -83,7 +83,7 @@ class Matchday extends AbstractController
         $cutoff=$replay?max($start,min($replay,$end)):$liveCutoff;
         $snapshot=$key!==''?$cache->at($fixture,$cutoff):null;
         $votes=null;
-        if (!$replay && $key!=='' && $fixture && Votes::open($latest)) {
+        if (!$replay && $this->filter('ratings','uint') && $key!=='' && $fixture && Votes::open($latest)) {
             $safeFinal=$cache->at($fixture,min($cutoff,time()-180));
             if (Votes::open($safeFinal)) $votes=(new Votes())->summary((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$safeFinal,$this->canVote($thread));
         }

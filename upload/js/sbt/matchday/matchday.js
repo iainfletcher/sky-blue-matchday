@@ -105,7 +105,7 @@
       try {
         let data;
         if(demoProvider) data=await demoProvider(requested,replay);
-        else {const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,_xfResponseType:'json'}),{credentials:'same-origin',cache:'no-store',signal:abort.signal});if(!res.ok)throw Error('feed');data=(await res.json()).matchday;}
+        else {const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,ratings:tab==='ratings'?1:0,_xfResponseType:'json'}),{credentials:'same-origin',cache:'no-store',signal:abort.signal});if(!res.ok)throw Error('feed');data=(await res.json()).matchday;}
         if(epoch!==generation || paused || !data || Number(data.delay)!==requested || Number(data.threadId)!==Number(root.dataset.thread)) return;
         if(lastFixture!==null && lastFixture!==data.fixtureId) blank();lastFixture=data.fixtureId;
         updateReplay(data);
@@ -126,7 +126,7 @@
     delay.addEventListener('change',()=>{replay=0;try{localStorage.setItem(prefs,delay.value);}catch(e){};status.textContent='Resynchronising…';restart(true);});
     pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(paused));status.textContent=paused?'Paused':'Reconnecting…';restart(false);});
     document.addEventListener('visibilitychange',()=>restart(false));
-    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();}));
+    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();if(tab==='ratings'&&!paused&&!replay)restart(false);}));
     const form=root.querySelector('form.sbt-compose');
     if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]'),field=form.querySelector('textarea'),reply=get('reply-status');if(replay||button.disabled||!field.value.trim())return;button.disabled=true;reply.textContent='Sending…';
       try{if(demoProvider){reply.textContent='Demo only — no post sent.';return;}const fd=new FormData(form);fd.set('_xfResponseType','json');const res=await fetch(form.action,{method:'POST',body:fd,credentials:'same-origin',redirect:'manual',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});

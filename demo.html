@@ -48,7 +48,7 @@
 .sbt-controls [hidden],.sbt-compose[hidden] { display:none!important; }
 .sbt-controls input[type=range] { max-width:100%; }
 .sbt-vote-form { display:none!important; }
-</style><header>SKY BLUE MATCHDAY · CONCEPT DEMO</header><main class="shell"><div class="demo-banner">Fictional match snapshot. No live data or forum connection. Try 0, 30 or 90 seconds delay to see the score, chat and line-up change.</div><h1>Matchday centre</h1>
+</style><header>SKY BLUE MATCHDAY · CONCEPT DEMO</header><main class="shell"><div class="demo-banner">Fictional match snapshot. No live data or forum connection. Try 0, 30 or 90 seconds delay to see the score, chat and line-up change.</div><h1>Matchday centre</h1><button class="button" type="button" id="sbt-demo-final">Preview full-time</button>
 
 
 <div class="sbt-md" data-sbt-matchday="demo" data-thread="42" data-feed="#">
@@ -85,7 +85,7 @@
     </section>
   </div>
 </div>
-</main><script>(function () {
+ </main><script>(function () {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
@@ -192,7 +192,7 @@
       try {
         let data;
         if(demoProvider) data=await demoProvider(requested,replay);
-        else {const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,_xfResponseType:'json'}),{credentials:'same-origin',cache:'no-store',signal:abort.signal});if(!res.ok)throw Error('feed');data=(await res.json()).matchday;}
+        else {const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,ratings:tab==='ratings'?1:0,_xfResponseType:'json'}),{credentials:'same-origin',cache:'no-store',signal:abort.signal});if(!res.ok)throw Error('feed');data=(await res.json()).matchday;}
         if(epoch!==generation || paused || !data || Number(data.delay)!==requested || Number(data.threadId)!==Number(root.dataset.thread)) return;
         if(lastFixture!==null && lastFixture!==data.fixtureId) blank();lastFixture=data.fixtureId;
         updateReplay(data);
@@ -213,7 +213,7 @@
     delay.addEventListener('change',()=>{replay=0;try{localStorage.setItem(prefs,delay.value);}catch(e){};status.textContent='Resynchronising…';restart(true);});
     pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(paused));status.textContent=paused?'Paused':'Reconnecting…';restart(false);});
     document.addEventListener('visibilitychange',()=>restart(false));
-    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();}));
+    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();if(tab==='ratings'&&!paused&&!replay)restart(false);}));
     const form=root.querySelector('form.sbt-compose');
     if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]'),field=form.querySelector('textarea'),reply=get('reply-status');if(replay||button.disabled||!field.value.trim())return;button.disabled=true;reply.textContent='Sending…';
       try{if(demoProvider){reply.textContent='Demo only — no post sent.';return;}const fd=new FormData(form);fd.set('_xfResponseType','json');const res=await fetch(form.action,{method:'POST',body:fd,credentials:'same-origin',redirect:'manual',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
@@ -235,9 +235,13 @@ const nums=[1,27,4,15,21,14,28,7,5,11,9];
 const original=names.map((name,i)=>({id:i+1,name,number:nums[i],grid:grids[i],yellow:i===2?1:0,sub:false}));
 const sub={id:12,name:'Thomas-Asante',number:23,grid:'5:1',yellow:0,sub:true};
 const away=Array.from({length:11},(_,i)=>({...original[i],id:i+101,name:'Norwich '+(i+1),number:i+1,yellow:0}));
-const events=[{minute:24,extra:0,teamId:1,team:'Coventry',type:'Card',detail:'Yellow Card',player:'Thomas',other:''},{minute:64,extra:0,teamId:1,team:'Coventry',type:'subst',detail:'Substitution',player:'Simms',other:'Thomas-Asante'},{minute:67,extra:0,teamId:1,team:'Coventry',type:'Goal',detail:'Normal Goal',player:'Rudoni',other:'Wright'}];
+const events=[{minute:24,extra:0,teamId:1,team:'Coventry',type:'Card',detail:'Yellow Card',player:'Thomas',other:'',observedAt:now-190},{minute:64,extra:0,teamId:1,team:'Coventry',type:'subst',detail:'Substitution',player:'Simms',other:'Thomas-Asante',observedAt:now-60},{minute:67,extra:0,teamId:1,team:'Coventry',type:'Goal',detail:'Normal Goal',player:'Rudoni',other:'Wright',observedAt:now-10}];
 function makeState(stage){const active=stage>=1?[...original.slice(0,10),sub]:original;return {fixtureId:123,kickoff:now-5000,status:'2H',minute:[62,64,67][stage],extra:0,teams:{home:{id:1,name:'Coventry City',score:stage>=2?2:1},away:{id:2,name:'Norwich City',score:1}},lineups:{1:{teamId:1,formation:'4-2-3-1',active,bench:stage>=1?[]:[sub],off:stage>=1?[original[10]]:[],dismissed:[],uncertain:false},2:{teamId:2,formation:'4-2-3-1',active:away,bench:[],off:[],dismissed:[],uncertain:false}},events:events.slice(0,stage+1),stats:{'Ball possession':{1:'58%',2:'42%'},'Total Shots':{1:stage>=2?14:13,2:7},'Shots on Goal':{1:stage>=2?6:5,2:3},'Corner Kicks':{1:5,2:2},'Fouls':{1:9,2:12},'Yellow Cards':{1:1,2:0},'expected_goals':{1:stage>=2?1.72:1.30,2:.86}}};}
 const snapshots=[{observedAt:now-190,state:makeState(0)},{observedAt:now-60,state:makeState(1)},{observedAt:now-10,state:makeState(2)}];
 const posts=[['SkyBlue87','Need to get Thomas involved more.',200],['HighfieldRoad','Much better this half.',150],['CovFan81','Good sub that. Need some fresh legs.',59],['SkyBlue87','What a ball that is.',45],['HighfieldRoad','GOOOOOOOAL!',9],['CovFan81','Absolute screamer!',4]].map(([author,text,age],i)=>({id:i+1,author,text,time:now-age}));
-window.SbtMatchday.mount(document.querySelector('[data-sbt-matchday="demo"]'), async (delay,replay)=>{const cutoff=replay?Math.min(replay,now-delay):now-delay;return {threadId:42,fixtureId:123,delay,cutoff,snapshot:[...snapshots].reverse().find(s=>s.observedAt<=cutoff)||null,posts:posts.filter(p=>p.time<=cutoff),dataEnabled:true,replay:replay?cutoff:0,replayStart:now-220,replayEnd:now-delay,votes:null};});
+let finished=false;
+const demoVotes={open:true,canVote:true,players:[...original.slice(0,10),sub,original[10]].map(p=>({id:p.id,name:p.name,average:null,count:0,mine:null,motm:0,myMotm:false}))};
+const finishedState={...makeState(2),status:'FT',minute:90,events:events.map(e=>({...e,observedAt:now-180}))};
+document.querySelector('#sbt-demo-final').addEventListener('click',e=>{finished=!finished;e.target.textContent=finished?'Preview live match':'Preview full-time';document.querySelector('[data-role=delay]').dispatchEvent(new Event('change'));});
+window.SbtMatchday.mount(document.querySelector('[data-sbt-matchday="demo"]'), async (delay,replay)=>{const cutoff=replay?Math.min(replay,now-delay):now-delay;return {threadId:42,fixtureId:123,delay,cutoff,snapshot:finished&&cutoff>=now-180?{observedAt:now-180,state:finishedState}:[...snapshots].reverse().find(s=>s.observedAt<=cutoff)||null,posts:posts.filter(p=>p.time<=cutoff),dataEnabled:true,replay:replay?cutoff:0,replayStart:now-220,replayEnd:now-delay,votes:finished&&!replay?demoVotes:null};});
 </script></html>

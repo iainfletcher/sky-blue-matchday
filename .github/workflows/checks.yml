@@ -1,0 +1,33 @@
+name: Check and package
+on:
+  push:
+    branches: ['main', 'task/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP and JavaScript checks
+        run: |
+          php -v
+          php tests/test_match_state.php
+          php tests/test_free_first.php
+          python3 tests/check_package.py
+      - name: Browser checks
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install playwright==1.56.0
+          .venv/bin/python -m playwright install --with-deps chromium
+          .venv/bin/python tests/test_browser.py
+      - name: Build installer
+        run: python3 package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkyBlueMatchday-installer
+          path: SkyBlueMatchday-*.zip
+          retention-days: 30

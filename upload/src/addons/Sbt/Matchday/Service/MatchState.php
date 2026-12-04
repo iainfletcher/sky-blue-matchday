@@ -116,7 +116,7 @@ final class MatchState
         foreach ($state['lineups']??[] as $lineup) {
             foreach (['active','off','dismissed'] as $group) {
                 foreach ($lineup[$group]??[] as $p) {
-                    if (!empty($p['id'])) $out[(int)$p['id']]=['id'=>(int)$p['id'],'name'=>(string)$p['name'],'teamId'=>(int)$lineup['teamId']];
+                    if (!empty($p['id']) && ($group!=='dismissed' || array_key_exists('sub',$p))) $out[(int)$p['id']]=['id'=>(int)$p['id'],'name'=>(string)$p['name'],'teamId'=>(int)$lineup['teamId']];
                 }
             }
         }

@@ -20,4 +20,5 @@
 <phrase title="option_explain.sbtMatchSeason" version_id="1000020" version_string="0.2.0 Alpha">Optional; e.g. 2026 for 2026/27, if your free plan covers it.</phrase>
 <phrase title="option.sbtMatchArchiveDays" version_id="1000020" version_string="0.2.0 Alpha">Snapshot retention days</phrase>
 <phrase title="option_explain.sbtMatchArchiveDays" version_id="1000020" version_string="0.2.0 Alpha">1–30, default 2; increase only if provider storage rights permit. Cleanup runs on successful refresh.</phrase>
+<phrase title="cron_entry.sbtMatchdayCleanup" version_id="1000020" version_string="0.2.0 Alpha">Sky Blue Matchday cleanup</phrase>
 </phrases>
