@@ -75,7 +75,7 @@ Using them costs no extra calls, only storage and UI. Other endpoints cost calls
 ## 0.3.0: Players tab and stats in the ratings review (owner's request)
 
 - **Players tab.** `MatchState::playerStats()` reads the `players` block of the existing `fixtures?ids=` response, so there are no extra API calls. Only players with minutes are kept. Null counts become 0; minutes and rating stay null if unknown; ratings outside 0–10 are dropped. Note the provider quirk: in fixture responses `passes.accuracy` is a **count** of accurate passes, not a percentage, and we show it as a count. The JS renders a sortable table per team, defaulting to rating. Snapshots grow by roughly 6 KB each (about 0.5 MB per match at 2-day retention).
-- **Ratings tab.** Each player shows minutes, goals and assists. The provider rating appears only after you've rated that player, which is a deliberate guard against anchoring. Also fixed B16 (singular "1 vote").
+- **Ratings tab.** Each player shows minutes, goals and assists. The provider rating appears only after you've rated that player, as a nudge against anchoring. It isn't blind voting, because the Players tab and the report still show the rating (reworded after PR #5 review). Also fixed B16 (singular "1 vote").
 - **Report.** New table `xf_sbt_match_player_stat`, created by install and by upgrade (`CREATE TABLE IF NOT EXISTS`, so no ALTER is needed), upserted at every FT/AET/PEN poll. That includes the 30-minute re-check, so late rating corrections land. `RatingsReport::summarize()` takes the stats map and adds `stats` (provider rating averaged over rated games that have one), `gap` (forum minus stats over games with both, so both sides cover the same games) and summed goals and assists. When there are no stats it shows blanks, not zeros.
 - **Demo.** Invented per-player stats, apart from the real goals and booking, with no invented assists. Also fixed a demo bug: the full-time state dropped the 42′ goal and the booking from Events.
 - **Tests.** 4 new match-state checks, 4 report checks, 1 feed-cache check (one upsert per player), and browser checks for sorting, the team toggle, unused substitutes and the held-back rating.
@@ -84,6 +84,24 @@ Using them costs no extra calls, only storage and UI. Other endpoints cost calls
 ## 0.3.0: Coventry only for ratings (owner's decision)
 
 `MatchState::rateable($state,$team)` lists only `sbtMatchTeam`'s players. `Votes::open`, `Votes::summary`, vote validation in the controller, `FeedCache::keepPlayerStats` and the report all use it, or take the configured team. A vote for an opposition player is rejected server-side, not just hidden. Team 0, or a team not in the fixture, means nobody is rateable, so ratings stay closed rather than showing the wrong side. That ties ratings to team ID 1346 being right; it was already needed for fixture discovery. The report lost its team filter and Team column. Tests: `test_match_state.php` (rateable, fail-closed) and `test_free_first.php` (opposition-only line-up stays closed).
+
+## 0.3.0: fixes from the PR #5 review (owner agreed: unknown is "no data", not 0)
+
+1. **The report failed open when no team was set.** `RatingsReport::build()` now takes the team as a required argument. Team 0 returns an empty report with no SQL, and the query itself has `p.team_id=?`. The test feeds historical votes for both teams through a fake DB that ignores the SQL filter, and checks only ours come back.
+2. **Unknown is not zero.**
+   - `playerStats()` keeps null or missing values as null.
+   - The Stats tab no longer turns null into 0. Yellow cards with a null now show —. That's the trade-off: the provider probably means 0 there, but it isn't documented.
+   - The Players tab shows — per cell; `pair()` handles "shots (on target)" and similar.
+   - In the report, goals and assists sum only known values and stay null otherwise. The new `coverage` field is shown as **Stats games** ("1 of 2"). `RatingsReport::display()` turns null into "—" and keeps 0 as "0", so the template never does truthiness tricks.
+   - The `xf_sbt_match_player_stat` columns are nullable. The table never shipped, so the definition was changed in place.
+3. **Provider-data retention is opt-in.**
+   - New option `sbtMatchStatDays`, default 0, which means nothing is stored. `check_package.py` asserts the default.
+   - `FeedCache::keepPlayerStats()` runs only when the option is over 0. It deletes this fixture and team's rows that are missing from the current list, then upserts. An empty list (no coverage) changes nothing.
+   - Cron: option 0 empties the table; otherwise rows past the window go, and stats for unrated fixtures go after 7 days. Votes are never touched.
+
+Non-blocking items: the Ratings-tab reveal is now described as a nudge. Pass-accuracy semantics (count, not %) still need checking against a real fixture sample before release.
+
+Tests: `test_feed_cache.php` 7 (delete-then-upsert, null stored as NULL, no coverage leaves rows alone, unset team stores nothing), `test_ratings_report.php` 26, `test_match_state.php` 33, `test_free_first.php` 56, browser (— for yellow cards and unknown player cells).
 
 ## Still open
 

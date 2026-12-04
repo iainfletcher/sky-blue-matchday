@@ -1,6 +1,6 @@
 # Checkpoint — 0.3.0 Alpha
 
-- 0.3.0 (branch `claude/gifted-ritchie-5kctmo`, open as PR #5 for review; not yet on main): Players tab (per-player provider stats, sortable), stat context in the Ratings tab (provider rating held back until you rate), and Stats rating / Forum − stats / G / A in the report via new table `xf_sbt_match_player_stat`. See docs/REVIEW.md "0.3.0". Ratings are Coventry-only (owner's decision, B15 closed); the live Players tab shows both teams.
+- 0.3.0 (branch `claude/gifted-ritchie-5kctmo`, open as PR #5; review fixes applied, not yet merged): Players tab (per-player provider stats, sortable), stat context in the Ratings tab (provider rating held back until you rate), and Stats rating / Forum − stats / G / A in the report via new table `xf_sbt_match_player_stat`. See docs/REVIEW.md "0.3.0". Ratings are Coventry-only (owner's decision, B15 closed); the live Players tab shows both teams. PR #5 review fixes: the report fails closed without a team, unknown values show — (never 0), and provider-stat storage is opt-in (`sbtMatchStatDays`, default 0) with cron cleanup.
 
 - 0.2.3 (branch `claude/gifted-ritchie-5kctmo`): readable stat names and order on the Stats tab, null-handling, and a full demo stat set. See docs/REVIEW.md "0.2.3" for the free data still unused (per-player stats and the half-time score, both in the existing call).
 

@@ -24,7 +24,9 @@ $ps=['players'=>[['team'=>['id'=>1],'players'=>[
   ['player'=>['id'=>4,'name'=>'Sub'],'statistics'=>[['games'=>['minutes'=>30,'rating'=>'11.5','substitute'=>true]]]]]]]];
 $pp=M::project($raw+$ps)['players']['1'];
 check(count($pp)===2&&$pp[0]['id']===3,'unused substitutes are left out of player stats');
-check($pp[0]['rating']===7.8&&$pp[0]['goals']===2&&$pp[0]['assists']===0&&$pp[0]['shotsOn']===3&&$pp[0]['passesAccurate']===15,'player stats: nulls become 0, strings become numbers');
+check($pp[0]['rating']===7.8&&$pp[0]['goals']===2&&$pp[0]['shotsOn']===3&&$pp[0]['passesAccurate']===15,'player stats: numeric strings become numbers');
+check($pp[0]['assists']===null&&$pp[0]['tackles']===null&&$pp[0]['saves']===null&&$pp[0]['conceded']===0,'null or missing stays null (unknown); an explicit 0 stays 0');
+check($pp[1]['goals']===null&&$pp[1]['shots']===null,'player with no stats blocks: everything unknown, not zero');
 check($pp[1]['rating']===null&&$pp[1]['sub']===true,'out-of-range rating dropped, not shown');
 check(M::project($raw)['players']===[],'no player coverage: empty');
 check(M::project([])['events']===[]&&M::project([])['teams']['home']['score']===null,'absent provider coverage');

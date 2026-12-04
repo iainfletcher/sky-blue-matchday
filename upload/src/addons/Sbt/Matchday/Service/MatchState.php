@@ -96,13 +96,13 @@ final class MatchState
 
     /**
      * Per-player match stats from the same fixtures?ids= response (no extra call).
-     * Only players who have been on the pitch are kept. Counts default to 0, because the
-     * provider sends null for none; minutes and rating stay null when unknown.
+     * Only players who have been on the pitch are kept. A missing or null value stays null
+     * (shown as "—"): the provider doesn't document null as meaning zero, so we don't guess.
      * Note: in fixture responses passes.accuracy is a count of accurate passes, not a percentage.
      */
     public static function playerStats(array $raw): array
     {
-        $int = static fn($v) => is_numeric($v) ? (int)$v : 0;
+        $int = static fn($v) => is_numeric($v) ? (int)$v : null;
         $out = [];
         foreach ($raw as $team) {
             $tid = (int)($team['team']['id'] ?? 0); if (!$tid) continue;

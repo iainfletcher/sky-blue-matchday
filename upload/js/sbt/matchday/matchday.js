@@ -7,10 +7,11 @@
   const statNames = [['Ball Possession','Possession'],['expected_goals','Expected goals (xG)'],['Total Shots','Shots'],['Shots on Goal','Shots on target'],['Shots off Goal','Shots off target'],['Blocked Shots','Blocked shots'],['Shots insidebox','Shots inside the box'],['Shots outsidebox','Shots outside the box'],['Corner Kicks','Corners'],['Offsides','Offsides'],['Fouls','Fouls'],['Yellow Cards','Yellow cards'],['Red Cards','Red cards'],['Goalkeeper Saves','Saves'],['Total passes','Passes'],['Passes accurate','Accurate passes'],['Passes %','Pass accuracy'],['goals_prevented','Goals prevented']];
   const statOrder = new Map(statNames.map(([k],i)=>[k.toLowerCase(),i]));
   const statLabel = new Map(statNames.map(([k,v])=>[k.toLowerCase(),v]));
-  const statRows = (stats,a,b) => Object.entries(stats).filter(([,v])=>v[a]!=null||v[b]!=null).sort(([x],[y])=>(statOrder.get(x.toLowerCase())??99)-(statOrder.get(y.toLowerCase())??99)).map(([k,v])=>[statLabel.get(k.toLowerCase())||k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),{[a]:v[a]??0,[b]:v[b]??0}]); // the provider sends null for zero when the other side has a value
+  const statRows = (stats,a,b) => Object.entries(stats).filter(([,v])=>v[a]!=null||v[b]!=null).sort(([x],[y])=>(statOrder.get(x.toLowerCase())??99)-(statOrder.get(y.toLowerCase())??99)).map(([k,v])=>[statLabel.get(k.toLowerCase())||k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),v]); // null or missing shows as — (no data), never as 0
+  const pair = (a, b, sep) => a==null&&b==null ? '—' : sep===' ' ? `${show(a)} (${show(b)})` : `${show(a)}${sep}${show(b)}`;
   const plural = (n, word) => `${n} ${word}${n===1?'':'s'}`;
   // Players tab columns: [field, header, tooltip, optional formatter]. Counts come from the provider's per-player stats.
-  const playerCols = [['minutes','Min','Minutes played'],['rating','Rtg','API-Football match rating, updated during the match',p=>p.rating==null?'—':p.rating.toFixed(1)],['goals','G','Goals'],['assists','A','Assists'],['shots','Sh','Shots (on target)',p=>`${p.shots} (${p.shotsOn})`],['keyPasses','KP','Key passes'],['passes','Pas','Passes (accurate)',p=>`${p.passes} (${p.passesAccurate})`],['tackles','Tkl','Tackles'],['interceptions','Int','Interceptions'],['duelsWon','Duel','Duels won / contested',p=>`${p.duelsWon}/${p.duels}`],['dribblesWon','Drb','Dribbles completed / attempted',p=>`${p.dribblesWon}/${p.dribbles}`],['foulsCommitted','Fls','Fouls committed'],['saves','Sv','Saves']];
+  const playerCols = [['minutes','Min','Minutes played'],['rating','Rtg','API-Football match rating, updated during the match',p=>p.rating==null?'—':p.rating.toFixed(1)],['goals','G','Goals'],['assists','A','Assists'],['shots','Sh','Shots (on target)',p=>pair(p.shots,p.shotsOn,' ')],['keyPasses','KP','Key passes'],['passes','Pas','Passes (accurate)',p=>pair(p.passes,p.passesAccurate,' ')],['tackles','Tkl','Tackles'],['interceptions','Int','Interceptions'],['duelsWon','Duel','Duels won / contested',p=>pair(p.duelsWon,p.duels,'/')],['dribblesWon','Drb','Dribbles completed / attempted',p=>pair(p.dribblesWon,p.dribbles,'/')],['foulsCommitted','Fls','Fouls committed'],['saves','Sv','Saves']];
   const clock = (t) => new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const statuses = {NS:'Not started',TBD:'Kick-off TBC','1H':'First half',HT:'Half-time','2H':'Second half',ET:'Extra time',BT:'Break',P:'Penalties',FT:'Full-time',AET:'After extra time',PEN:'After penalties',PST:'Postponed',CANC:'Cancelled',SUSP:'Suspended',INT:'Interrupted',ABD:'Abandoned'};
   const prefs = 'sbt-matchday-delay';
@@ -60,17 +61,17 @@
         sorted.forEach(p=>{const tr=el('tr'),name=el('th','',p.name);name.scope='row';if(p.sub)name.append(el('span','sbt-player-sub',' ↑'));if(p.red)name.append(el('span','sbt-card sbt-card--red','RC'));else if(p.yellow)name.append(el('span','sbt-card','YC'));tr.append(name);
           playerCols.forEach(([field,,,fmt])=>{const td=el('td','',fmt?fmt(p):show(p[field]));if(field==='rating'&&p.rating!=null)td.className='sbt-prating';tr.append(td);});body.append(tr);});
         const thead=el('thead');thead.append(head);table.append(thead,body);wrap.append(table);details.append(wrap);
-        details.append(el('p','sbt-muted','Rtg is API-Football\'s own rating and changes during the match. ↑ came off the bench. Tap a column to sort; hover or long-press a heading for its meaning.'));
+        details.append(el('p','sbt-muted','Rtg is API-Football\'s own rating and changes during the match. ↑ came off the bench. — means no data. Tap a column to sort; hover or long-press a heading for its meaning.'));
       } else if(tab==='ratings') {
         if(!votes || !votes.open || replay) { details.append(el('p','sbt-muted','Community ratings open after full-time and the maximum broadcast delay.'));return; }
         for(const p of votes.players){
           const row=el('div','sbt-rating'),info=el('div');
           info.append(el('strong','',p.name),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+plural(p.count,'vote')),el('div','sbt-muted',plural(p.motm,'MOTM vote')));
           const ps=statsById.get(p.id);
-          if(ps){const bits=[`${ps.minutes}′`];if(ps.goals)bits.push(plural(ps.goals,'goal'));if(ps.assists)bits.push(plural(ps.assists,'assist'));
-            // The provider's rating is held back until you have rated, so it doesn't anchor your score.
+          if(ps){const bits=ps.minutes!=null?[`${ps.minutes}′`]:[];if(ps.goals)bits.push(plural(ps.goals,'goal'));if(ps.assists)bits.push(plural(ps.assists,'assist'));
+            // A nudge, not blind voting: the provider rating is held back here until you rate, but it is visible in the Players tab.
             if(ps.rating!=null)bits.push(votes.canVote&&p.mine==null?'stats rating shown after you rate':'Stats rating '+ps.rating.toFixed(1));
-            info.append(el('div','sbt-muted sbt-rating-stats',bits.join(' · ')));}
+            if(bits.length)info.append(el('div','sbt-muted sbt-rating-stats',bits.join(' · ')));}
           row.append(info);
           if(votes.canVote){
             const select=el('select','input'); select.setAttribute('aria-label','Rating for '+p.name);

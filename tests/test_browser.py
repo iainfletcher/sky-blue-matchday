@@ -31,6 +31,8 @@ with sync_playwright() as p:
     assert '8.6' in rows.first.inner_text() and rows.count()==12  # 11 starters + Simms, unused subs left out
     page.get_by_role('button',name='Sort by API-Football match rating, updated during the match').click()
     assert rows.first.locator('th').inner_text().startswith('Simms')  # ascending now
+    simms=[c.inner_text() for c in rows.first.locator('td').all()]
+    assert simms[5]=='—' and simms[8]=='—',simms  # key passes and interceptions unknown: no data, not 0
     page.get_by_role('group',name='Team player stats').get_by_role('button',name='Ipswich Town').click()
     assert 'Walton' in page.locator('.sbt-ptable').inner_text()
     assert 'YC' in page.locator('.sbt-ptable tr',has_text='Fatawu').inner_text()
@@ -51,7 +53,7 @@ with sync_playwright() as p:
     for label in ['Possession','Expected goals (xG)','Shots on target','Shots off target','Pass accuracy','Saves']: assert label in stats,label
     for raw in ['expected_goals','Shots on Goal','goals_prevented','Goals prevented','Red cards']: assert raw not in stats,raw  # renamed, or hidden when both sides are null
     assert stats.index('Possession')<stats.index('Expected goals')<stats.index('Shots on target')
-    assert page.locator('.sbt-stat',has_text='Yellow cards').inner_text().split()[0]=='0'  # provider null shown as 0
+    assert page.locator('.sbt-stat',has_text='Yellow cards').inner_text().split()[0]=='—'  # null is no data, not 0
     page.locator('[data-role=delay]').select_option('0')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 0')")
     page.locator('[data-role=replay-toggle]').click()

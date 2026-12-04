@@ -25,13 +25,28 @@ $st=['10:5'=>['rating'=>'7.5','goals'=>1,'assists'=>0],'11:5'=>['rating'=>null,'
 $q=R::summarize($rows,2026,1,$st)['rows'][0];
 check($q['stats'],'7.50','stats rating averaged where present');
 check($q['gap'],'+1.50','forum minus stats over the same matches (9.0 - 7.5)');
-check([$q['goals'],$q['assists']],[1,2],'goals and assists summed over rated matches');
+check([$q['goals'],$q['assists']],[1,2],'goals and assists summed over known values');
+check($q['coverage'],2,'coverage: rated matches with a stats row');
 $q2=R::summarize($rows,2026,1)['rows'][1];
-check([$q2['stats'],$q2['gap'],$q2['goals']],[null,null,0],'no provider stats: blanks, not zeros');
-$db=new class {public $calls=0;public function fetchAll($sql,$ids){$this->calls++;if($ids!==[1,2])throw new RuntimeException('Unexpected visibility scope');return [];}};
+check([$q2['stats'],$q2['gap'],$q2['goals'],$q2['assists'],$q2['coverage']],[null,null,null,null,0],'no provider stats: unknown, not zero');
+$part=R::summarize($rows,2026,1,['10:5'=>['rating'=>'7.5','goals'=>null,'assists'=>0]])['rows'][0];
+check([$part['goals'],$part['assists'],$part['coverage'],$part['matches']],[null,0,1,2],'partial coverage: unknown goals stay null, a real 0 stays 0, coverage 1 of 2');
+check(R::display($part),['stats'=>'7.50','gap'=>'+1.50','goals'=>'—','assists'=>'0','coverage'=>'1 of 2'],'display: unknown is —, zero is 0');
+// Historical votes for both teams exist (e.g. from an earlier alpha). The fake DB returns them all,
+// ignoring the SQL filter, so the service must still keep only the configured team.
+$db=new class {public $calls=0;public $args=[];public $sql='';
+  public function fetchAll($sql,$args){$this->calls++;
+    if(str_contains($sql,'xf_sbt_match_player_stat'))return [];
+    $this->sql=$sql;$this->args=$args;
+    return [row(1,10,5,1,'2026-08-01',8,1,'Ours'),row(1,10,201,2,'2026-08-01',9,1,'Theirs')];}};
 $report=new R($db);
-check($report->build([])['rows'],[],'no visible threads no report');
+check($report->build([],0,1)['rows'],[],'no visible threads no report');
 check($db->calls,0,'no SQL when visibility is empty');
-$report->build([1,2,1,0]);
-check($db->calls,1,'deduplicated visible IDs only');
+check($report->build([1,2],0,0)['rows'],[],'unset team: empty report, not every team (fails closed)');
+check($db->calls,0,'unset team: no SQL at all');
+$r=$report->build([1,2,1,0],0,1);
+check($db->args,[1,2,1],'deduplicated visible IDs, then the team');
+check(str_contains($db->sql,'p.team_id=?'),true,'SQL is scoped to the configured team');
+check(array_column($r['rows'],'name'),['Ours'],'opposition history never shown');
+check($r['rows'][0]['show']['stats'],'—','no stored stats: shows —');
 echo "$n ratings report checks passed\n";

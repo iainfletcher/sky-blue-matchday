@@ -100,7 +100,7 @@ class Matchday extends AbstractController
         $replay=$this->filter('replay','uint');
         $fixture=(new FixtureCatalog())->resolve($thread,$this->options(),$key,$now,!$replay);
         $cache = new FeedCache();
-        if (!$replay) $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays,(int)$this->options()->sbtMatchTeam);
+        if (!$replay) $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays,(int)$this->options()->sbtMatchTeam,(int)($this->options()->sbtMatchStatDays??0));
         $liveCutoff=$delay?$cutoff:time();
         // Turning off data also suppresses cached data immediately.
         $latest=$key!==''?$cache->at($fixture,$liveCutoff):null;

@@ -115,7 +115,7 @@
 <template type="public" title="sbt_matchday_report" version_id="30010" version_string="0.3.0 Alpha"><![CDATA[<xf:title>Community player ratings</xf:title>
 <xf:css src="sbt_matchday.less" />
 <div class="sbt-md">
-  <p class="blockMessage">Ratings of the club's own players, submitted by forum members after full-time; opposition players aren't rated. The main score weights each rated match equally; the vote-weighted score weights each submission equally. Stats rating is API-Football's own match rating for the same games, where available; Forum − stats shows who the forum rates above or below the numbers. Only matches in threads you can currently view are included. No football API calls are needed to view this report.</p>
+  <p class="blockMessage">Ratings of the club's own players, submitted by forum members after full-time; opposition players aren't rated. The main score weights each rated match equally; the vote-weighted score weights each submission equally. Stats rating is API-Football's own match rating for the same games, where kept and available; Forum − stats shows who the forum rates above or below the numbers. Stats games says how many rated games have provider stats; — means no data. Only matches in threads you can currently view are included. No football API calls are needed to view this report.</p>
   <div class="block-container">
     <div class="sbt-report-filters">
       <strong>Season:</strong>
@@ -127,8 +127,8 @@
     <div class="sbt-report-table">
       <xf:if is="$rows is not empty">
         <table>
-          <thead><tr><th scope="col">Player</th><th scope="col">Avg match / 10</th><th scope="col">Matches rated</th><th scope="col">Ratings</th><th scope="col">Vote-weighted / 10</th><th scope="col" title="Average API-Football match rating in the same games">Stats rating</th><th scope="col" title="Forum average minus the stats rating, over games that have both. Positive: the forum rates him higher than the stats do.">Forum − stats</th><th scope="col" title="Goals in rated games">G</th><th scope="col" title="Assists in rated games">A</th></tr></thead>
-          <tbody><xf:foreach loop="$rows" value="$r"><tr><td>{$r.name}</td><td>{$r.average}</td><td>{$r.matches}</td><td>{$r.votes}</td><td>{$r.weighted}</td><td>{{ $r.stats ?: '—' }}</td><td>{{ $r.gap ?: '—' }}</td><td>{$r.goals}</td><td>{$r.assists}</td></tr></xf:foreach></tbody>
+          <thead><tr><th scope="col">Player</th><th scope="col">Avg match / 10</th><th scope="col">Matches rated</th><th scope="col">Ratings</th><th scope="col">Vote-weighted / 10</th><th scope="col" title="Average API-Football match rating in the same games">Stats rating</th><th scope="col" title="Forum average minus the stats rating, over games that have both. Positive: the forum rates him higher than the stats do.">Forum − stats</th><th scope="col" title="Rated games that have provider stats. Stats rating, G and A cover only these games.">Stats games</th><th scope="col" title="Goals in rated games with stats">G</th><th scope="col" title="Assists in rated games with stats">A</th></tr></thead>
+          <tbody><xf:foreach loop="$rows" value="$r"><tr><td>{$r.name}</td><td>{$r.average}</td><td>{$r.matches}</td><td>{$r.votes}</td><td>{$r.weighted}</td><td>{$r.show.stats}</td><td>{$r.show.gap}</td><td>{$r.show.coverage}</td><td>{$r.show.goals}</td><td>{$r.show.assists}</td></tr></xf:foreach></tbody>
         </table>
       <xf:else />
         <p class="blockMessage">No community ratings have been recorded for these filters yet.</p>
