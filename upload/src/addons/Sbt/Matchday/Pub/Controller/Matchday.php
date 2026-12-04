@@ -4,16 +4,20 @@ namespace Sbt\Matchday\Pub\Controller;
 use XF\Pub\Controller\AbstractController;
 use Sbt\Matchday\Service\FeedCache;
 use Sbt\Matchday\Service\MatchState;
+use Sbt\Matchday\Service\FixtureCatalog;
 
 class Matchday extends AbstractController
 {
     private function configuredThread(): ?\XF\Entity\Thread
     {
-        $id = (int)$this->options()->sbtMatchThread;
-        if (!$this->options()->sbtMatchEnabled || !$id || !$this->options()->sbtMatchFixture || $id !== $this->filter('thread_id','uint')) return null;
+        $id=$this->filter('thread_id','uint');
+        $o=$this->options();
+        if (!$o->sbtMatchEnabled || !$id) return null;
         $thread = $this->em()->find('XF:Thread', $id);
         if (!$thread || $thread->discussion_state !== 'visible' || !$thread->canView() || \XF::visitor()->isIgnoring($thread->user_id)) return null;
-        return $thread;
+        $manual=$id===(int)$o->sbtMatchThread;
+        $auto=(int)$o->sbtMatchAutoNode && (int)$o->sbtMatchAutoPrefix && (int)$thread->node_id===(int)$o->sbtMatchAutoNode && (int)$thread->prefix_id===(int)$o->sbtMatchAutoPrefix;
+        return ($manual || $auto)?$thread:null;
     }
 
     public function actionIndex()
@@ -32,9 +36,10 @@ class Matchday extends AbstractController
         if (!$thread) return $this->notFound();
         $now = time(); $delay = MatchState::delay($this->filter('delay','uint'));
         $cutoff = MatchState::cutoff($now,$delay);
-        $fixture = (int)$this->options()->sbtMatchFixture;
+        $key=trim((string)$this->options()->sbtMatchApiKey);
+        $fixture=(new FixtureCatalog())->resolve($thread,$this->options(),$key,$now);
         $cache = new FeedCache();
-        $cache->refresh($fixture, trim((string)$this->options()->sbtMatchApiKey),$now);
+        $cache->refresh($fixture,$key,$now,(int)$this->options()->sbtMatchArchiveDays);
         $cutoff = $delay ? $cutoff : time();
         $snapshot = $cache->at($fixture, $cutoff);
         $posts = $this->finder('XF:Post')->where('thread_id',$thread->thread_id)

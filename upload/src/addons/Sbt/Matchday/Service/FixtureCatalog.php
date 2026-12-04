@@ -1,0 +1,39 @@
+<?php
+namespace Sbt\Matchday\Service;
+
+final class FixtureCatalog
+{
+    private $db;
+    public function __construct() { $this->db=\XF::db(); }
+
+    public function resolve($thread, $options, string $key, int $now): int
+    {
+        $id=(int)$thread->thread_id;
+        if ($id===(int)$options->sbtMatchThread) {
+            $fixture=(int)$options->sbtMatchFixture;
+            if ($fixture) $this->db->query('INSERT INTO xf_sbt_match_thread (thread_id,fixture_id) VALUES (?,?) ON DUPLICATE KEY UPDATE fixture_id=VALUES(fixture_id)',[$id,$fixture]);
+            return $fixture; // explicit manual setting takes precedence, including chat-only.
+        }
+        $mapped=(int)$this->db->fetchOne('SELECT fixture_id FROM xf_sbt_match_thread WHERE thread_id=?',$id);
+        if ($mapped) return $mapped;
+        $team=(int)$options->sbtMatchTeam; $season=(int)$options->sbtMatchSeason;
+        if ($key==='' || !$team || $season<2000 || $season>2100 || $thread->post_date<$now-604800) return 0;
+        $this->db->query('INSERT IGNORE INTO xf_sbt_match_catalog (team_id,season) VALUES (?,?)',[$team,$season]);
+        $lease=$this->db->query('UPDATE xf_sbt_match_catalog SET next_poll=? WHERE team_id=? AND season=? AND next_poll<=?',[$now+86400,$team,$season,$now]);
+        if ($lease->rowsAffected()) {
+            try {
+                $fixtures=(new Provider())->fixtures(['team'=>$team,'season'=>$season,'from'=>gmdate('Y-m-d',$now-86400),'to'=>gmdate('Y-m-d',$now+604800)],$key,$now);
+                $this->db->query('UPDATE xf_sbt_match_catalog SET payload=?, observed_at=? WHERE team_id=? AND season=?',[json_encode($fixtures,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),time(),$team,$season]);
+            } catch (\Throwable $e) {
+                $this->db->query('UPDATE xf_sbt_match_catalog SET next_poll=? WHERE team_id=? AND season=?',[$now+3600,$team,$season]);
+            }
+        }
+        $row=$this->db->fetchRow('SELECT payload,observed_at FROM xf_sbt_match_catalog WHERE team_id=? AND season=?',[$team,$season]);
+        if (!$row || (int)$row['observed_at']<$now-86400) return 0;
+        $fixtures=json_decode((string)$row['payload'],true);
+        $match=FixtureMatcher::find(is_array($fixtures)?$fixtures:[],$team,(string)$thread->title,(int)$thread->post_date,$now);
+        if (!$match) return 0;
+        $this->db->query('INSERT IGNORE INTO xf_sbt_match_thread (thread_id,fixture_id) VALUES (?,?)',[$id,$match]);
+        return (int)$this->db->fetchOne('SELECT fixture_id FROM xf_sbt_match_thread WHERE thread_id=?',$id);
+    }
+}
