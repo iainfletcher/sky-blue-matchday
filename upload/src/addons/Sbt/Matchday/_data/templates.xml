@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates>
-<template type="public" title="sbt_matchday" version_id="30010" version_string="0.3.0 Alpha"><![CDATA[<xf:title>Sky Blue Matchday</xf:title>
+<template type="public" title="sbt_matchday" version_id="40010" version_string="0.4.0 Alpha"><![CDATA[<xf:title>Sky Blue Matchday</xf:title>
 <xf:css src="sbt_matchday.less" />
 <xf:js src="sbt/matchday/matchday.js" />
 <div class="sbt-md" data-sbt-matchday="1" data-thread="{$thread.thread_id}" data-feed="{{ link('sbt-matchday/feed', null, {'thread_id': $thread.thread_id}) }}">
@@ -37,13 +37,12 @@
 <div class="sbt-compose sbt-muted">Sign in with permission to reply to join the discussion.</div>
 </xf:if>
       
-      <xf:form action="{{ link('sbt-matchday/vote', null, {'thread_id': $thread.thread_id}) }}" data-role="vote-form" class="sbt-vote-form" style="display:none"></xf:form>
       <noscript><p class="sbt-notice">JavaScript is needed for live updates. The normal thread is available above.</p></noscript>
     </section>
   </div>
 </div>
 ]]></template>
-<template type="public" title="sbt_matchday.less" version_id="30010" version_string="0.3.0 Alpha"><![CDATA[.sbt-md { --sbt-blue:#76c5ed; --sbt-ink:#102f48; --sbt-line:rgba(130,150,170,.28); }
+<template type="public" title="sbt_matchday.less" version_id="40010" version_string="0.4.0 Alpha"><![CDATA[.sbt-md { --sbt-blue:#76c5ed; --sbt-ink:#102f48; --sbt-line:rgba(130,150,170,.28); }
 .sbt-md * { box-sizing:border-box; }
 .sbt-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px; }
 .sbt-controls > div { flex:1; min-width:150px; }
@@ -110,12 +109,14 @@
 .sbt-rating select { width:auto; }
 .sbt-controls [hidden],.sbt-compose[hidden] { display:none!important; }
 .sbt-controls input[type=range] { max-width:100%; }
-.sbt-vote-form { display:none!important; }
+.sbt-motm { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.sbt-ballot { display:grid; gap:8px; padding-top:12px; }
+.sbt-ballot button { justify-self:start; }
 ]]></template>
-<template type="public" title="sbt_matchday_report" version_id="30010" version_string="0.3.0 Alpha"><![CDATA[<xf:title>Community player ratings</xf:title>
+<template type="public" title="sbt_matchday_report" version_id="40010" version_string="0.4.0 Alpha"><![CDATA[<xf:title>Community player ratings</xf:title>
 <xf:css src="sbt_matchday.less" />
 <div class="sbt-md">
-  <p class="blockMessage">Ratings of the club's own players, submitted by forum members after full-time; opposition players aren't rated. The main score weights each rated match equally; the vote-weighted score weights each submission equally. Stats rating is API-Football's own match rating for the same games, where kept and available; Forum − stats shows who the forum rates above or below the numbers. Stats games says how many rated games have provider stats; — means no data. Only matches in threads you can currently view are included. No football API calls are needed to view this report.</p>
+  <p class="blockMessage">Ratings come from members' posts in the forum's Player Ratings threads, whether typed in the thread or sent from the matchday centre. Each member's latest score for a player counts; whole numbers only. The main score weights each rated match equally; the vote-weighted score weights each submission equally. Stats rating is API-Football's own match rating for the same games, where kept and available; Forum − stats shows who the forum rates above or below the numbers. Stats games says how many rated games have provider stats; — means no data. Only matches in threads you can currently view are included. No football API calls are needed to view this report.</p>
   <div class="block-container">
     <div class="sbt-report-filters">
       <strong>Season:</strong>
@@ -127,8 +128,8 @@
     <div class="sbt-report-table">
       <xf:if is="$rows is not empty">
         <table>
-          <thead><tr><th scope="col">Player</th><th scope="col">Avg match / 10</th><th scope="col">Matches rated</th><th scope="col">Ratings</th><th scope="col">Vote-weighted / 10</th><th scope="col" title="Average API-Football match rating in the same games">Stats rating</th><th scope="col" title="Forum average minus the stats rating, over games that have both. Positive: the forum rates him higher than the stats do.">Forum − stats</th><th scope="col" title="Rated games that have provider stats. Stats rating, G and A cover only these games.">Stats games</th><th scope="col" title="Goals in rated games with stats">G</th><th scope="col" title="Assists in rated games with stats">A</th></tr></thead>
-          <tbody><xf:foreach loop="$rows" value="$r"><tr><td>{$r.name}</td><td>{$r.average}</td><td>{$r.matches}</td><td>{$r.votes}</td><td>{$r.weighted}</td><td>{$r.show.stats}</td><td>{$r.show.gap}</td><td>{$r.show.coverage}</td><td>{$r.show.goals}</td><td>{$r.show.assists}</td></tr></xf:foreach></tbody>
+          <thead><tr><th scope="col">Player</th><th scope="col">Avg match / 10</th><th scope="col">Matches rated</th><th scope="col">Ratings</th><th scope="col" title="Man of the match votes">MOTM</th><th scope="col">Vote-weighted / 10</th><th scope="col" title="Average API-Football match rating in the same games">Stats rating</th><th scope="col" title="Forum average minus the stats rating, over games that have both. Positive: the forum rates him higher than the stats do.">Forum − stats</th><th scope="col" title="Rated games that have provider stats. Stats rating, G and A cover only these games.">Stats games</th><th scope="col" title="Goals in rated games with stats">G</th><th scope="col" title="Assists in rated games with stats">A</th></tr></thead>
+          <tbody><xf:foreach loop="$rows" value="$r"><tr><td>{$r.name}</td><td>{$r.average}</td><td>{$r.matches}</td><td>{$r.votes}</td><td>{$r.motm}</td><td>{$r.weighted}</td><td>{$r.show.stats}</td><td>{$r.show.gap}</td><td>{$r.show.coverage}</td><td>{$r.show.goals}</td><td>{$r.show.assists}</td></tr></xf:foreach></tbody>
         </table>
       <xf:else />
         <p class="blockMessage">No community ratings have been recorded for these filters yet.</p>

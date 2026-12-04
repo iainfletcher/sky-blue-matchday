@@ -1,6 +1,6 @@
 # Plan: work alongside the forum's Player Ratings threads
 
-Branch `claude/ratings-thread-integration`. Status: **being built.** The owner answered section 6 on 4 Dec 2026: latest counts; **no half marks**; partial ballots count; no closing time; nicknames yes; no private path. Built so far: step 1 (the parser, `Service/Ballot.php`, `tests/test_ballot.php`).
+Branch `claude/ratings-thread-integration`. Status: **built (0.4.0 Alpha), not yet on staging.** The owner answered section 6 on 4 Dec 2026: latest counts; **no half marks**; partial ballots count; no closing time; nicknames yes; no private path. Sections 1–8 are the plan as written; **section 9 says where the build differs**, and wins where they disagree.
 
 ## 1. What the forum already does (checked 4 Dec 2026, public pages only)
 
@@ -8,7 +8,8 @@ Branch `claude/ratings-thread-integration`. Status: **being built.** The owner a
 - **Started by "Nick"** (member 1, the same account that starts match threads), so it's automated. It posts about 3 minutes after the hour following full time:
   - Leeds 3-0 Coventry, Sat 28 Nov, 3pm kick-off: posted 17:03:02 UTC.
   - Coventry 2-0 Ipswich, Tue 1 Dec, 8pm kick-off: posted 22:03:01 UTC.
-- **Title:** `Coventry City 2-0 Ipswich Town Player Ratings (1 Dec 2026)`. Thread 182074; that match's match thread is 182049.
+- **Title** (as listed in the forum): `Coventry City 2-0 Ipswich Town - Tue 1st December`. (An earlier draft of this plan quoted the page's `<title>` text, which differs.) Thread 182074; that match's match thread is 182049.
+- **Only two ratings threads exist so far** (182062 Leeds, 182074 Ipswich): the bot is new. So there is almost no history to backfill, and the report fills up from now on.
 - **Opening post** (verbatim structure):
   ```
   Coventry City 2-0 Ipswich Town
@@ -153,3 +154,19 @@ The community splits, and neither set of numbers is complete. The thread is the 
 - **It treats posts as the record.** If the owner prefers private ratings ("I don't want my scores in the thread"), the centre-only path has to stay, and the split comes back. Q6 is the real fork.
 - **The ballot volume is small:** 6–8 per match. The value is in **history** and **adding things up** (which nobody does now), not in volume. If the owner doesn't care about averages, the simplest useful integration is just a link from the Ratings tab to the thread, and none of the parsing.
 - **Lazy sync is my preference, not XenForo's norm.** A XenForo developer may prefer entity listeners, and they'd be right that it's more conventional.
+
+## 9. As built (0.4.0 Alpha)
+
+Code: `Service/Ballot.php` (parse, tally, format, provider mapping), `Service/RatingsLink.php` (titles), `Service/RatingsThreads.php` (registry, sync, summary, catch-up), `Service/RatingsReport.php`, `Pub/Controller/Matchday.php` (`ratingsPayload`, `actionReport`), `Cron/Cleanup.php`, and `renderRatings` / `postBallot` in `matchday.js`. Tests: `test_ballot.php`, `test_ratings_link.php`, `test_ratings_threads.php` (runs the real queries on SQLite), `test_ratings_report.php`, and the Ratings part of `test_browser.py`.
+
+Differences from the plan:
+- **Linking** uses teams (in order, with the club aliases) plus day and month from the two titles. It doesn't check the score against the provider, so it works the same with or without an API key. Exactly one candidate must match, or nothing links. There's no admin override yet; add one if staging finds a title the linker misses.
+- **Tables:** `xf_sbt_rating_thread` (registry: match thread, player list as JSON, fixture and provider-id map, sync time, ballot count), `xf_sbt_rating_search` (throttles the search for a match with no ratings thread to once a minute), `xf_sbt_ballot_score`, `xf_sbt_ballot_motm`. Scores are whole numbers (owner: no half marks), so there's no `xf_sbt_ballot` table; the post id sits on each row.
+- **Sync** re-reads every visible post of the thread (at most every 15s, when the Ratings tab is open) instead of tracking changes incrementally. It's one query over 30–60 posts, and it can't miss an edit or deletion. The report and the daily cron call `catchUp`: register ratings threads nobody has opened (linked back to their match thread), then re-read threads with new posts or not read for a day. The cron does 200 a run, so there's no separate backfill button. An edit with no new post is picked up by the next view of the tab or the daily re-read.
+- **Spoilers:** the ratings thread's title carries the score, so the tab says "waiting" until the thread is at least 180s old (the longest delay), and only shows it to members who can view it.
+- **Chat-only mode:** the Ratings tab works without match data. Provider stats lines and the report's stats columns need an API key and the opt-in stats retention, as before.
+- **Posting** uses XenForo's own `threads/add-reply` with the member's CSRF token, so flood checks, moderation and permissions apply. A CAPTCHA or other refusal shows the forum's error and points to the thread.
+- **Removed:** 0.3.0's vote endpoint, `Service/Votes.php`, and the tables `xf_sbt_match_rating`, `xf_sbt_match_motm`, `xf_sbt_match_rated_player`. The upgrade drops them; 0.3.0 was only ever on main as an alpha, so only test votes are lost.
+- **New options:** *Player Ratings prefix* (`sbtMatchRatingsPrefix`, default 14; 0 turns the integration off) and *Player nicknames* (`sbtMatchPlayerAliases`, seeded from real posts).
+
+Known gaps: a "Man of the match:" label followed on the next line by a comment that names a player could be read as an MOTM vote; one-line corrections ("Correction: Rushworth 8") aren't read, since a rating must start its line; the parser's success rate on real threads is measured on only two threads.

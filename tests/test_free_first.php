@@ -1,10 +1,9 @@
 <?php
 $base=__DIR__.'/../upload/src/addons/Sbt/Matchday/Service/';
-foreach (['PollBudget','ProviderBusy','Provider','FixtureMatcher','MatchState','Votes'] as $class) require_once $base.$class.'.php';
+foreach (['PollBudget','ProviderBusy','Provider','FixtureMatcher','MatchState'] as $class) require_once $base.$class.'.php';
 use Sbt\Matchday\Service\PollBudget as P;
 use Sbt\Matchday\Service\FixtureMatcher as F;
 use Sbt\Matchday\Service\Provider;
-use Sbt\Matchday\Service\Votes;
 $n=0;
 function check($actual,$expected,$label){global $n;if($actual!==$expected)throw new RuntimeException($label.': '.var_export($actual,true));$n++;echo "PASS $label\n";}
 // Live cadence speeds up as the match goes on (owner's call: late goals matter most).
@@ -52,12 +51,6 @@ check(F::find([$a,fixture(12,$now+100,'Norwich City')],1,'Norwich City vs Covent
 check(F::find([$a],1,'Norwich City vs Coventry',$now-700000,$now),0,'old thread rejected');
 check(F::find([fixture(10,$now+300,'Norwich City','PST')],1,'Norwich City vs Coventry',$now-60,$now),0,'postponed rejected');
 check(F::find([fixture(10,$now+300,'Norwich City','NS',99)],1,'Norwich City vs Coventry',$now-60,$now),0,'wrong team rejected');
-check(Votes::open(null,1),false,'no snapshot cannot vote');
-check(Votes::open(['state'=>['status'=>'2H','lineups'=>[]]],1),false,'live vote closed');
-check(Votes::open(['state'=>['status'=>'FT','lineups'=>[]]],1),false,'no line-ups cannot vote');
-$state=['status'=>'FT','lineups'=>[['teamId'=>1,'active'=>[['id'=>1,'name'=>'Test']]]]];
-check(Votes::open(['state'=>$state],1),true,'final eligible players');
-check(Votes::open(['state'=>$state],2),false,'opposition-only line-up: ratings stay closed');
 // A deterministic DB double verifies reservation ordering/limits; this does not replace real MySQL concurrency testing.
 final class FakeDb {
     public array $used=[];private int $affected=0;private int $nextRequest=0;
@@ -85,9 +78,6 @@ check($provider->claimSlot($now+8),true,'new slot after eight seconds');
 $gate=new Provider(new FakeDb());$slots=0;
 for($second=0;$second<60;$second++)if($gate->claimSlot($now+$second))$slots++;
 check($slots,8,'at most eight requests in one minute');
-check(Votes::sameFixture(42,42),true,'matching fixture accepts vote');
-check(Votes::sameFixture(42,43),false,'stale fixture vote rejected');
-check(Votes::sameFixture(0,0),false,'empty fixture rejected');
 check(P::afterTerminal('2H','1H',1000,1060),1060,'live status keeps cadence');
 check(P::afterTerminal('FT','2H',1000,P::NEVER),2800,'first full-time rechecks once after 30 minutes');
 check(P::afterTerminal('FT','FT',2800,2860),P::NEVER,'confirmed full-time stops');

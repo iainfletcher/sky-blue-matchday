@@ -18,6 +18,9 @@ jobs:
           php tests/test_match_state.php
           php tests/test_free_first.php
           php tests/test_ratings_report.php
+          php tests/test_ratings_threads.php
+          php tests/test_ballot.php
+          php tests/test_ratings_link.php
           php tests/test_feed_cache.php
           python3 tests/check_package.py
       - name: Browser checks

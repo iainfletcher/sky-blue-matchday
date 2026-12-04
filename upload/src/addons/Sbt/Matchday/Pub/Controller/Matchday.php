@@ -5,7 +5,9 @@ use XF\Pub\Controller\AbstractController;
 use Sbt\Matchday\Service\FeedCache;
 use Sbt\Matchday\Service\MatchState;
 use Sbt\Matchday\Service\FixtureCatalog;
-use Sbt\Matchday\Service\Votes;
+use Sbt\Matchday\Service\Ballot;
+use Sbt\Matchday\Service\RatingsThreads;
+use Sbt\Matchday\Service\FixtureMatcher;
 use Sbt\Matchday\Service\RatingsReport;
 
 class Matchday extends AbstractController
@@ -32,40 +34,46 @@ class Matchday extends AbstractController
             'canReply'=>\XF::visitor()->user_id && $thread->canReply()]);
     }
 
-    private function canVote($thread): bool
+    private function ratingsService(): RatingsThreads
     {
-        $visitor=\XF::visitor();
-        return (bool)$visitor->user_id && !$visitor->is_banned && $visitor->user_state==='valid' && $thread->canView();
+        $o=$this->options();
+        return new RatingsThreads(\XF::db(),RatingsThreads::parseAliases((string)($o->sbtMatchPlayerAliases??'')),FixtureMatcher::parseAliases((string)($o->sbtMatchAliases??'')));
     }
 
-    public function actionVote()
+    /**
+     * The Ratings tab reads and writes the forum's Player Ratings thread (docs/RATINGS_PLAN.md).
+     * Nothing is stored here that isn't a post: ballots are parsed from the thread, and the centre's
+     * form posts an ordinary reply through XenForo's own reply flow.
+     */
+    private function ratingsPayload(\XF\Entity\Thread $thread,int $fixture,?array $final,int $now): array
     {
-        $this->assertPostOnly(); // XF's public controller also enforces CSRF.
-        $this->setResponseType('json');
-        header('Cache-Control: private, no-store, max-age=0');
-        $thread=$this->configuredThread();
-        if (!$thread || !$this->canVote($thread)) return $this->noPermission();
-        $now=time();
-        // No provider call on write. Only previously mapped fixtures can be voted on.
-        $fixture=(int)$this->options()->sbtMatchThread===(int)$thread->thread_id
-            ? (int)$this->options()->sbtMatchFixture
-            : (int)\XF::db()->fetchOne('SELECT fixture_id FROM xf_sbt_match_thread WHERE thread_id=?',$thread->thread_id);
-        if (!$fixture || trim((string)$this->options()->sbtMatchApiKey)==='') return $this->noPermission();
-        if (!Votes::sameFixture($this->filter('fixture_id','uint'),$fixture)) return $this->error('Match fixture changed; reload the match centre before voting.');
-        $snapshot=(new FeedCache())->at($fixture,$now-180);
-        $team=(int)$this->options()->sbtMatchTeam;
-        if (!Votes::open($snapshot,$team)) return $this->noPermission();
-        $player=$this->filter('player_id','uint');
-        $kind=$this->filter('kind','str'); $rating=$this->filter('rating','uint');
-        if (!isset(MatchState::rateable($snapshot['state'],$team)[$player]) || !in_array($kind,['rating','motm'],true) || ($kind==='rating' && ($rating<1 || $rating>10))) return $this->error('Invalid vote');
-        $identity=MatchState::rateable($snapshot['state'],$team)[$player];
-        $identity['teamName']='Unknown team';
-        foreach ($snapshot['state']['teams']??[] as $team) if ((int)$team['id']===(int)$identity['teamId']) $identity['teamName']=(string)$team['name'];
-        $identity['kickoff']=(int)($snapshot['state']['kickoff']??0) ?: (int)$snapshot['observedAt'];
-        (new Votes())->save((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$player,$kind,$rating,$identity);
-        $reply=$this->view('Sbt\\Matchday:Vote','',[]);
-        $reply->setJsonParams(['saved'=>true]);
-        return $reply;
+        $o=$this->options(); $prefix=(int)($o->sbtMatchRatingsPrefix??0);
+        if ($prefix<=0) return ['status'=>'off'];
+        $service=$this->ratingsService();
+        $row=$service->forMatch(['thread_id'=>$thread->thread_id,'title'=>$thread->title,'post_date'=>$thread->post_date,'node_id'=>$thread->node_id],$prefix,$now);
+        // The ratings thread's title carries the score: show it only once it's older than the longest delay.
+        if (!$row || (int)$row['posted_at']>$now-180) return ['status'=>'waiting'];
+        $rt=$this->em()->find('XF:Thread',(int)$row['ratings_thread_id']);
+        if (!$rt || $rt->discussion_state!=='visible' || !$rt->canView()) return ['status'=>'waiting'];
+        $links=['threadUrl'=>$this->buildLink('threads',$rt)];
+        if (!RatingsThreads::players($row)) return ['status'=>'unrecognised']+$links;
+        $row=$service->sync($row,$now);
+        // Link the bot's names to provider player ids once, for the stats line and the report's stats columns.
+        $team=(string)(int)$o->sbtMatchTeam;
+        if ($fixture && !empty($final['state']['players'][$team]) && ((int)$row['fixture_id']!==$fixture || $row['pids']===null)) {
+            $pids=Ballot::mapProvider(RatingsThreads::players($row),$final['state']['players'][$team]);
+            \XF::db()->query('UPDATE xf_sbt_rating_thread SET fixture_id=?,pids=? WHERE ratings_thread_id=?',[$fixture,json_encode($pids,JSON_UNESCAPED_UNICODE),(int)$row['ratings_thread_id']]);
+            $row['pids']=json_encode($pids);
+        }
+        $pids=json_decode((string)($row['pids']??''),true) ?: [];
+        $visitor=\XF::visitor();
+        $summary=$service->summary($row,(int)$visitor->user_id);
+        foreach ($summary['players'] as &$p) $p['pid']=$pids[$p['key']]??null;
+        unset($p);
+        $myPost=$summary['myPostId']?$this->em()->find('XF:Post',$summary['myPostId']):null;
+        return ['status'=>'open','threadId'=>(int)$rt->thread_id,'players'=>$summary['players'],'ballots'=>$summary['ballots'],
+            'canPost'=>$visitor->user_id && !$visitor->is_banned && $rt->canReply(),'replyUrl'=>$this->buildLink('threads/add-reply',$rt),
+            'myPostUrl'=>$myPost?$this->buildLink('posts',$myPost):null]+$links;
     }
 
     public function actionReport()
@@ -73,18 +81,19 @@ class Matchday extends AbstractController
         header('Cache-Control: private, no-store, max-age=0');
         $thread=$this->configuredThread();
         if (!$thread) return $this->notFound();
-        $db=\XF::db();
-        // The report is limited to the anchor's forum/prefix, and each candidate
-        // thread must independently pass current XF visibility/ignore checks.
-        $candidates=$db->fetchAll('SELECT DISTINCT p.thread_id FROM xf_sbt_match_rated_player p INNER JOIN xf_thread t ON t.thread_id=p.thread_id WHERE t.node_id=? AND t.prefix_id=? AND t.discussion_state=?',[(int)$thread->node_id,(int)$thread->prefix_id,'visible']);
+        $db=\XF::db(); $o=$this->options(); $prefix=(int)($o->sbtMatchRatingsPrefix??0);
         $visible=[];
-        foreach (array_chunk(array_column($candidates,'thread_id'),100) as $ids) {
-            $threads=$this->finder('XF:Thread')->where('thread_id',$ids)->fetch();
-            foreach ($threads as $candidate) {
-                if ($candidate->discussion_state==='visible' && $candidate->canView()) $visible[]=(int)$candidate->thread_id;
+        if ($prefix>0) {
+            // Pick up new ratings threads and recent edits (the daily cron does the rest, including the first backfill).
+            $this->ratingsService()->catchUp((int)$thread->node_id,$prefix,(int)$o->sbtMatchAutoPrefix,time(),5);
+            $candidates=$db->fetchAll('SELECT r.ratings_thread_id FROM xf_sbt_rating_thread r INNER JOIN xf_thread t ON t.thread_id=r.ratings_thread_id WHERE t.node_id=? AND t.prefix_id=? AND t.discussion_state=?',[(int)$thread->node_id,$prefix,'visible']);
+            foreach (array_chunk(array_column($candidates,'ratings_thread_id'),100) as $ids) {
+                foreach ($this->finder('XF:Thread')->where('thread_id',$ids)->fetch() as $candidate) {
+                    if ($candidate->discussion_state==='visible' && $candidate->canView()) $visible[]=(int)$candidate->thread_id;
+                }
             }
         }
-        $report=(new RatingsReport($db))->build($visible,$this->filter('season','uint'),(int)$this->options()->sbtMatchTeam);
+        $report=(new RatingsReport($db))->build($visible,$this->filter('season','uint'));
         return $this->view('Sbt\\Matchday:Report','sbt_matchday_report',['thread'=>$thread]+$report);
     }
 
@@ -111,11 +120,8 @@ class Matchday extends AbstractController
         $start=min($start,$end);
         $cutoff=$replay?max($start,min($replay,$end)):$liveCutoff;
         $snapshot=$key!==''?$cache->at($fixture,$cutoff):null;
-        $votes=null;
-        if (!$replay && $this->filter('ratings','uint') && $key!=='' && $fixture && Votes::open($latest,(int)$this->options()->sbtMatchTeam)) {
-            $safeFinal=$cache->at($fixture,min($cutoff,time()-180));
-            if (Votes::open($safeFinal,(int)$this->options()->sbtMatchTeam)) $votes=(new Votes())->summary((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$safeFinal,$this->canVote($thread),(int)$this->options()->sbtMatchTeam);
-        }
+        $ratings=null;
+        if (!$replay && $this->filter('ratings','uint')) $ratings=$this->ratingsPayload($thread,$fixture,$key!==''?$latest:null,time());
         $posts = $this->finder('XF:Post')->where('thread_id',$thread->thread_id)
             ->where('message_state','visible')->where('post_date','<=',$cutoff)
             ->where('last_edit_date','<=',$cutoff)->order('post_date','DESC')->order('post_id','DESC')->limit(100)->fetch();
@@ -130,7 +136,7 @@ class Matchday extends AbstractController
         }
         $reply = $this->view('Sbt\\Matchday:Feed','',[]);
         $reply->setJsonParams(['matchday'=>['threadId'=>(int)$thread->thread_id,'fixtureId'=>$fixture,'delay'=>$delay,
-            'cutoff'=>$cutoff,'snapshot'=>$snapshot,'posts'=>array_reverse($messages),'dataEnabled'=>$key!==''&&$fixture>0,'replay'=>$replay?$cutoff:0,'replayStart'=>$start,'replayEnd'=>$end,'votes'=>$votes]]);
+            'cutoff'=>$cutoff,'snapshot'=>$snapshot,'posts'=>array_reverse($messages),'dataEnabled'=>$key!==''&&$fixture>0,'replay'=>$replay?$cutoff:0,'replayStart'=>$start,'replayEnd'=>$end,'ratings'=>$ratings]]);
         return $reply;
     }
 }

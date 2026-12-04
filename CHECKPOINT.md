@@ -1,6 +1,7 @@
-# Checkpoint — 0.3.0 Alpha
+# Checkpoint — 0.4.0 Alpha (branch `claude/ratings-thread-integration`, not merged)
 
-- **Next (branch `claude/ratings-thread-integration`, plan only):** make the Ratings tab work alongside the forum's own Player Ratings threads (prefix 14), treating thread posts as the record. Read `docs/RATINGS_PLAN.md`; the owner's answers to its section 6 come before building.
+- **0.4.0 (built, pushed, no PR yet):** the Ratings tab and report now work alongside the forum's Player Ratings threads (prefix 14). The thread posts are the record: ballots are parsed into rebuildable tables, and the centre posts a member's ballot as an ordinary reply in the bot's layout. 0.3.0's vote endpoint and tables are removed (the upgrade drops them). Read `docs/RATINGS_PLAN.md` section 9 for what was built and how it differs from the plan, and docs/REVIEW.md "0.4.0". All PHP tests (ballot 30, link 14, threads 25 on SQLite, report 19, plus the older suites), both browser suites, static checks and packaging pass locally. Not yet run on MySQL or a real XenForo.
+- **Next:** the owner decides whether to open a PR for review. On staging, check linking and parsing on real threads, and posting a ballot (flood check, CAPTCHA, moderation).
 
 - 0.3.0 (branch `claude/gifted-ritchie-5kctmo`, merged to main via PR #5 at ab4e456): Players tab (per-player provider stats, sortable), stat context in the Ratings tab (provider rating held back until you rate), and Stats rating / Forum − stats / G / A in the report via new table `xf_sbt_match_player_stat`. See docs/REVIEW.md "0.3.0". Ratings are Coventry-only (owner's decision, B15 closed); the live Players tab shows both teams. PR #5 review fixes: the report fails closed without a team, unknown values show — (never 0), and provider-stat storage is opt-in (`sbtMatchStatDays`, default 0) with cron cleanup.
 
