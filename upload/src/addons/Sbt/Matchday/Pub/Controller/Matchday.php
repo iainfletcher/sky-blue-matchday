@@ -89,18 +89,20 @@ class Matchday extends AbstractController
         $key=trim((string)$o->sbtMatchApiKey);
         $replay=$this->filter('replay','uint');
         $snapAt=$this->filter('snap_at','uint');
+        $snapFixture=$this->filter('snap_fixture','uint');
         $postsHash=$this->filter('posts_hash','str');
         $fixture=(new FixtureCatalog())->resolve($thread,$o,$key,$now,!$replay);
         $cache = new FeedCache();
         if (!$replay) $cache->refresh($fixture,$key,$now,(int)$o->sbtMatchArchiveDays,(int)$o->sbtMatchTeam,(int)($o->sbtMatchStatDays??0));
         $liveCutoff=$delay?$cutoff:time();
+        $cutoff=$liveCutoff;
         $dataStatus=$key===''?'disabled':($fixture>0?'active':'unmatched');
 
         // Turning off data also suppresses cached data immediately.
         $snapshot=null; $snapshotUnchanged=false; $snapshotAt=0; $latest=null;
         $start=(int)$thread->post_date; $end=$liveCutoff;
         if ($dataStatus==='active') {
-            $latestObs = (!$replay && $snapAt) ? $cache->latestObserved($fixture, $liveCutoff) : 0;
+            $latestObs = (!$replay && $snapAt && $snapFixture===$fixture) ? $cache->latestObserved($fixture, $liveCutoff) : 0;
             if (!$replay && $snapAt && $latestObs && $latestObs === $snapAt) {
                 $snapshotUnchanged = true;
                 $snapshotAt = $latestObs;

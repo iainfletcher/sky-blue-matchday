@@ -29,7 +29,7 @@ final class FixtureCatalog
                 $this->db->query('UPDATE xf_sbt_match_catalog SET next_poll=? WHERE team_id=? AND season=?',[$now+$e->retrySeconds(),$team,$season]);
             } catch (\Throwable $e) {
                 if (class_exists('\\XF', false)) {
-                    \XF::logError('Sbt\\Matchday: fixture catalog refresh failed for team '.$team.' ('.get_class($e).': '.substr($e->getMessage(), 0, 120).')');
+                    \XF::logError('Sbt\\Matchday: fixture catalog refresh failed for team '.$team.' ('.get_class($e).')');
                 }
                 $this->db->query('UPDATE xf_sbt_match_catalog SET next_poll=? WHERE team_id=? AND season=?',[$now+3600,$team,$season]);
             }

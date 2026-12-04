@@ -284,6 +284,9 @@
       if (!data.snapshotUnchanged || (replayStart === 0 && replayEnd === 0)) {
         replayStart = Number(data.replayStart ?? data.cutoff);
         replayEnd = Number(data.replayEnd ?? data.cutoff);
+      } else if (!replay) {
+        // Unchanged non-terminal snapshots still allow chat replay up to the current cutoff.
+        replayEnd = Number(data.replayEnd ?? data.cutoff);
       }
       if(replay){replay=Number(data.replay)||Math.min(replay,replayEnd);replayRange.min=String(replayStart);replayRange.max=String(replayEnd);replayRange.value=String(replay);replayLabel.textContent=new Date(replay*1000).toLocaleString();}
       replayToggle.disabled = stopped || replayEnd <= replayStart;
@@ -305,6 +308,8 @@
 
     function stopPolling(msg) {
       stopped = true;
+      blank();
+      if(composer) composer.hidden=true;
       clearTimeout(timer);
       clearTimeout(wakeTimer);
       status.textContent = msg;
@@ -325,7 +330,10 @@
         else {
           const isTerminal = !!(state && terminalStatuses.has(state.status));
           const params = {delay:requested, replay, _xfResponseType:'json', _xfToken:csrf()};
-          if (!replay && lastSnapshot && !isTerminal) params.snap_at = lastSnapshot;
+          if (!replay && lastSnapshot && !isTerminal) {
+            params.snap_at = lastSnapshot;
+            params.snap_fixture = lastFixture;
+          }
           if (!replay && lastPostsHash) params.posts_hash = lastPostsHash;
           const res=await fetch(urlWith(root.dataset.feed, params),{credentials:'same-origin',cache:'no-store',headers:xhrHeaders,signal:abort.signal});
           // 403/404: the centre was switched off or this thread no longer qualifies. Stop instead of polling for ever.
@@ -342,7 +350,13 @@
         }
         failures=0; csrfRetried=false;
         if(epoch!==generation || paused || stopped || !data || Number(data.delay)!==requested || Number(data.threadId)!==Number(root.dataset.thread)) return;
-        if(lastFixture!==null && lastFixture!==data.fixtureId) blank();lastFixture=data.fixtureId;
+        if(lastFixture!==null && lastFixture!==data.fixtureId) {
+          // Chat belongs to the thread, not the fixture; retain its authorized window.
+          state=null; lastSnapshot=null; lastSnapshotObj=null;
+          replayStart=0; replayEnd=0;
+          if(ratingsLink){ratingsLink.hidden=true;ratingsLink.querySelector('a').removeAttribute('href');}
+        }
+        lastFixture=data.fixtureId;
         if(Number(data.pollMs) > 0) pollMs = Number(data.pollMs);
         updateReplay(data);
         syncReplyAvailability(data);
@@ -368,12 +382,13 @@
 
         // After full-time at your delay, link to the forum's Player Ratings thread.
         const over = !lastSnapshotObj || terminalStatuses.has(lastSnapshotObj.state.status);
-        if (ratingsLink && !data.snapshotUnchanged) {
+        if (ratingsLink) {
           ratingsLink.hidden = !(data.ratingsUrl && !replay && over);
           if (!ratingsLink.hidden) ratingsLink.querySelector('a').href = data.ratingsUrl;
+          else ratingsLink.querySelector('a').removeAttribute('href');
         }
 
-        if (!data.postsUnchanged) {
+        if (!data.postsUnchanged || !lastPostsHash || data.postsHash !== lastPostsHash) {
           cachedPosts = Array.isArray(data.posts) ? data.posts : [];
         }
         if (typeof data.postsHash === 'string') {

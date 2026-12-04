@@ -44,7 +44,7 @@ final class FeedCache
         } catch (\Throwable $e) {
             // Log only sanitized failure summary — never credentials or raw HTTP headers.
             if (class_exists('\\XF', false)) {
-                \XF::logError('Sbt\\Matchday: snapshot refresh failed for fixture '.$fixture.' ('.get_class($e).': '.substr($e->getMessage(), 0, 120).')');
+                \XF::logError('Sbt\\Matchday: snapshot refresh failed for fixture '.$fixture.' ('.get_class($e).')');
             }
             $next=$provider->used(time())>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow(time()):time()+300;
             $this->db->query('UPDATE xf_sbt_match_poll SET next_poll=? WHERE fixture_id=?',[$next,$fixture]);
