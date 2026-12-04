@@ -12,6 +12,8 @@ Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain
 - Automated match threads: forum node **7** (Coventry City General Chat), prefix **4** ("Match Thread"), started by the account "Nick" a few days before kickoff, titled like `Coventry City vs Ipswich Town (H) - Coventry Building Society Arena - Tue 1st December (8pm KO)`. So automatic mode is: node 7, prefix 4.
 - XF 2.3 rejects every `_xfResponseType=json` request without `_xfToken`, GETs included (HTTP 400, "Security error occurred"). The feed sends it. Default response header is `Cache-Control: private, no-cache, max-age=0`; Cloudflare reports `DYNAMIC` (not cached).
 - The `sbt-matchday` route prefix is unused (404 today).
+- Automated **Player Ratings** threads: same node 7, prefix **14**, started by "Nick" about 8 minutes after full time. They contain a copy-and-fill template (`Name: /10` per Coventry player, then `Man of the match:`). The 0.3.0 Ratings tab doesn't use them yet; the plan to work alongside them is in `docs/RATINGS_PLAN.md` (branch `claude/ratings-thread-integration`).
+- Coventry are in the **Premier League** in 2026/27 (the bot's ratings posts say "Premier League, Gameweek 13"). Earlier notes that assumed the Championship were wrong.
 
 ## Owner setup
 
