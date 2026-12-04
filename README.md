@@ -1,4 +1,4 @@
-# Sky Blue Matchday — 0.2.2 Alpha (free-first)
+# Sky Blue Matchday — 0.2.3 Alpha (free-first)
 
 Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain canonical. No affiliation with the forum. **Staging candidate only:** no licensed XenForo installation or live provider key is available to this project.
 
@@ -16,7 +16,7 @@ Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain
 ## Owner setup
 
 1. Back up the forum database and files. Use a staging copy with PHP 8+ and XenForo 2.3.x.
-2. Build the installer with `python3 package.py`, or download the ZIP artifact from a successful GitHub Actions build. In Admin CP → Add-ons → Install/upgrade from archive, choose `SkyBlueMatchday-0.2.2-alpha.zip`. Alternatively copy the contents of `upload/` into the XenForo root and use Admin CP to install/upgrade `Sbt/Matchday`. The ZIP is assembled from source, not exported by a licensed XenForo installation; verify import and file checks before enabling. Archive installer config: https://docs.xenforo.com/manual/configuration/add-ons.
+2. Build the installer with `python3 package.py`, or download the ZIP artifact from a successful GitHub Actions build. In Admin CP → Add-ons → Install/upgrade from archive, choose `SkyBlueMatchday-0.2.3-alpha.zip`. Alternatively copy the contents of `upload/` into the XenForo root and use Admin CP to install/upgrade `Sbt/Matchday`. The ZIP is assembled from source, not exported by a licensed XenForo installation; verify import and file checks before enabling. Archive installer config: https://docs.xenforo.com/manual/configuration/add-ons.
 3. Go to Setup → Options → Sky Blue Matchday. **Everything is preset for Sky Blues Talk** and the add-on installs switched off:
    - Forum node **7** and prefix **4** (automatic mode): every Match Thread in Coventry City General Chat gets the centre, with no per-match setup.
    - Team **1346** (Coventry City in API-Football; please confirm on the API dashboard) and season **0 = automatic**, which rolls over each July.
@@ -37,7 +37,7 @@ Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain
 ## Features
 
 - Native posts with 0–180s per-device delay, pause, text reply through XenForo's normal POST/CSRF/CAPTCHA/moderation. No direct writes to core post tables. Normal forum remains untouched.
-- Score, match clock, both starting/current listed XIs (two direct team tabs), substitutions, cards and stats if provided. Positions are inherited starting formation slots, not real-time tracking. Missing coverage is not invented.
+- Score, match clock, both starting/current listed XIs (two direct team tabs), substitutions, cards and stats if provided. Stats are every type the provider sends for the fixture (possession, xG, shots on/off target, blocked, inside/outside the box, corners, offsides, fouls, cards, saves, passes, pass accuracy), renamed to plain English and ordered in `matchday.js` (`statNames`); a stat both sides report as null is hidden, and a null beside a number is shown as 0. Positions are inherited starting formation slots, not real-time tracking. Missing coverage is not invented.
 - Server observation timestamps, snapshot watermark and post/edit cutoff are shared by all panels. Goals/cards/substitution/VAR markers in chat use first observation timestamps, not guessed event wall-clock times. Corrected/removed provider events disappear from the next eligible snapshot.
 - Replay seeks by server timestamp and is clamped to the selected broadcast delay; it never refreshes the provider. Latest 40 eligible posts at that time, not a perfect reconstruction of old edited/deleted posts. Snapshot retention defaults to two days, configurable 1–30 only if provider rights allow. Native daily cleanup plus opportunistic pruning. Old native posts remain in XenForo.
 - Local 1–10 player ratings and one changeable man-of-the-match vote per logged-in, non-banned user per thread/fixture. Voting opens only after a final snapshot is at least 180 seconds old; replay suppresses voting and the composer. Read aggregates only on the ratings tab. The submitted fixture ID must match the configured fixture, preventing votes from a stale browser tab after remapping. No provider calls for votes; no need for a paid player-ratings feed. Ratings require available line-ups; missing provider data leaves them unavailable. Vote data stays in the forum DB, is removed on uninstall and orphaned users/threads are cleaned by cron.

@@ -60,6 +60,18 @@ The option defaults are now SBT's values: node 7, prefix 4 (both confirmed live)
 - XenForo applies option defaults on install. An existing staging install keeps its saved values (0) on upgrade, so set them by hand there.
 - A bundled API key was considered and rejected: the repo is public, the free quota is per key, and the key would tie your account to a forum you don't run.
 
+## 0.2.3: readable stat names (owner's request)
+
+The Stats tab showed API-Football's raw type names, including `expected_goals` and "Shots on Goal". `matchday.js` now maps every documented type to a plain name ("Expected goals (xG)", "Shots on target", "Corners", "Saves", "Pass accuracy" and so on) and a fixed order (possession and xG first). Unknown future types keep the provider's name, with underscores turned into spaces, and go last. Rows where both sides are null are hidden (`goals_prevented` is usually null). The provider sends null for zero when the other side has a value, as with yellow cards, so that shows as 0. The demo now carries the full set of types the provider returns, with invented values. Tested in `tests/test_browser.py`.
+
+No new API calls: the `fixtures?ids=` request already returns all of these.
+
+**Free data not yet used.** The same `fixtures?ids=` response also carries:
+- `players`: per-player match stats, including the provider's own rating, minutes, shots, passes, tackles, duels, dribbles and saves;
+- `score.halftime`: the half-time score.
+
+Using them costs no extra calls, only storage and UI. Other endpoints cost calls from the 95-a-day budget: the league table (`standings`, about 1 a day), `injuries` and `fixtures/headtohead`. Not built; owner to decide.
+
 ## Still open
 
 - **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.

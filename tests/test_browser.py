@@ -35,7 +35,11 @@ with sync_playwright() as p:
     assert 'Yellow Card' in page.locator('[data-role=details]').inner_text()
     assert '88′' not in page.locator('[data-role=details]').inner_text()
     page.locator('[data-tab=stats]').click()
-    assert 'Ball possession' in page.locator('[data-role=details]').inner_text()
+    stats=page.locator('[data-role=details]').inner_text()
+    for label in ['Possession','Expected goals (xG)','Shots on target','Shots off target','Pass accuracy','Saves']: assert label in stats,label
+    for raw in ['expected_goals','Shots on Goal','goals_prevented','Goals prevented','Red cards']: assert raw not in stats,raw  # renamed, or hidden when both sides are null
+    assert stats.index('Possession')<stats.index('Expected goals')<stats.index('Shots on target')
+    assert page.locator('.sbt-stat',has_text='Yellow cards').inner_text().split()[0]=='0'  # provider null shown as 0
     page.locator('[data-role=delay]').select_option('0')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 0')")
     page.locator('[data-role=replay-toggle]').click()

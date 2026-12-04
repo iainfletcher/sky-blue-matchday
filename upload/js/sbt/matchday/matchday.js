@@ -3,6 +3,11 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
   const show = (v) => v == null ? '—' : String(v);
+  // API-Football statistic types -> display names, in display order. Unknown types keep the provider's name and go last.
+  const statNames = [['Ball Possession','Possession'],['expected_goals','Expected goals (xG)'],['Total Shots','Shots'],['Shots on Goal','Shots on target'],['Shots off Goal','Shots off target'],['Blocked Shots','Blocked shots'],['Shots insidebox','Shots inside the box'],['Shots outsidebox','Shots outside the box'],['Corner Kicks','Corners'],['Offsides','Offsides'],['Fouls','Fouls'],['Yellow Cards','Yellow cards'],['Red Cards','Red cards'],['Goalkeeper Saves','Saves'],['Total passes','Passes'],['Passes accurate','Accurate passes'],['Passes %','Pass accuracy'],['goals_prevented','Goals prevented']];
+  const statOrder = new Map(statNames.map(([k],i)=>[k.toLowerCase(),i]));
+  const statLabel = new Map(statNames.map(([k,v])=>[k.toLowerCase(),v]));
+  const statRows = (stats,a,b) => Object.entries(stats).filter(([,v])=>v[a]!=null||v[b]!=null).sort(([x],[y])=>(statOrder.get(x.toLowerCase())??99)-(statOrder.get(y.toLowerCase())??99)).map(([k,v])=>[statLabel.get(k.toLowerCase())||k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),{[a]:v[a]??0,[b]:v[b]??0}]); // the provider sends null for zero when the other side has a value
   const clock = (t) => new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const statuses = {NS:'Not started',TBD:'Kick-off TBC','1H':'First half',HT:'Half-time','2H':'Second half',ET:'Extra time',BT:'Break',P:'Penalties',FT:'Full-time',AET:'After extra time',PEN:'After penalties',PST:'Postponed',CANC:'Cancelled',SUSP:'Suspended',INT:'Interrupted',ABD:'Abandoned'};
   const prefs = 'sbt-matchday-delay';
@@ -50,8 +55,8 @@
         if(!state.events.length) details.append(el('p','sbt-muted','No match events available.'));
         [...state.events].reverse().forEach(e=>{const item=el('div','sbt-event'), info=el('div'); info.append(el('strong','',`${e.type==='subst'?'Substitution':e.detail || e.type} · ${e.team}`),el('div','',e.type==='subst'?`${e.other || '?'} on · ${e.player || '?'} off`:[e.player,e.other].filter(Boolean).join(' · '))); item.append(el('strong','',minute(e.minute,e.extra)),info); details.append(item);});
       } else if(tab==='stats') {
-        if(!Object.keys(state.stats).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
-        Object.entries(state.stats).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
+        if(!statRows(state.stats,home.id,away.id).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
+        statRows(state.stats,home.id,away.id).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
       } else {
         if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
         const teams=el('div','sbt-team-tabs');teams.setAttribute('role','group');teams.setAttribute('aria-label','Team line-ups');

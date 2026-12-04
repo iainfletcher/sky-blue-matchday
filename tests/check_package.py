@@ -9,7 +9,7 @@ opts={x.attrib['option_id'] for x in ET.parse(addon/'_data/options.xml').getroot
 for expected in ['sbtMatchEnabled','sbtMatchThread','sbtMatchFixture','sbtMatchApiKey','sbtMatchAutoNode','sbtMatchAutoPrefix','sbtMatchTeam','sbtMatchSeason','sbtMatchArchiveDays']:
     assert expected in opts,expected
 meta=json.loads((addon/'addon.json').read_text())
-assert meta['version_string']=='0.2.2 Alpha'
+assert meta['version_string']=='0.2.3 Alpha'
 # XF version ids: major*1000000 + minor*10000 + patch*100 + state*10 + n (Alpha=1, Beta=3, RC=5, stable=7)
 import re
 m=re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?: (Alpha|Beta|Release Candidate)(?: (\d+))?)?',meta['version_string'])

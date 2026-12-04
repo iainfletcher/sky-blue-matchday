@@ -1,4 +1,8 @@
-# Checkpoint — 0.2.2 Alpha, canonical free-only main
+# Checkpoint — 0.2.3 Alpha
+
+- 0.2.3 (branch `claude/gifted-ritchie-5kctmo`): readable stat names and order on the Stats tab, null-handling, and a full demo stat set. See docs/REVIEW.md "0.2.3" for the free data still unused (per-player stats and the half-time score, both in the existing call).
+
+## Earlier: 0.2.2 Alpha, canonical free-only main
 
 - 0.2.2: live polling now speeds up through the match (first half ~2 min, 46'–70' ~85s, 70'–FT ~45s) instead of slowing down as the budget ran out. See docs/REVIEW.md "0.2.2". Also: options preset for Sky Blues Talk (node 7, prefix 4, team 1346, season 0 = automatic July rollover); still installs disabled, so chat-only setup is just ticking Enable. PR #3 merged and verified on main at `8cecf0607a899643dcde7406622f4b5a8cbc4c88`. All 96 PHP checks, both browser suites, static checks and packaging passed (Actions run 47327396715; installer artifact 15838390090). Team ID 1346 independently corroborated; authenticated lookup and current-season access still unverified. Extra-time reserves are soft allowances; simulated timings are approximate. Existing installations retain their saved option values.
 
