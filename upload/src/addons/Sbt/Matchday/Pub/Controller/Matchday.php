@@ -6,6 +6,7 @@ use Sbt\Matchday\Service\FeedCache;
 use Sbt\Matchday\Service\MatchState;
 use Sbt\Matchday\Service\FixtureCatalog;
 use Sbt\Matchday\Service\Votes;
+use Sbt\Matchday\Service\RatingsReport;
 
 class Matchday extends AbstractController
 {
@@ -53,10 +54,34 @@ class Matchday extends AbstractController
         $player=$this->filter('player_id','uint');
         $kind=$this->filter('kind','str'); $rating=$this->filter('rating','uint');
         if (!isset(MatchState::players($snapshot['state'])[$player]) || !in_array($kind,['rating','motm'],true) || ($kind==='rating' && ($rating<1 || $rating>10))) return $this->error('Invalid vote');
-        (new Votes())->save((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$player,$kind,$rating);
+        $identity=MatchState::players($snapshot['state'])[$player];
+        $identity['teamName']='Unknown team';
+        foreach ($snapshot['state']['teams']??[] as $team) if ((int)$team['id']===(int)$identity['teamId']) $identity['teamName']=(string)$team['name'];
+        $identity['kickoff']=(int)($snapshot['state']['kickoff']??0) ?: (int)$snapshot['observedAt'];
+        (new Votes())->save((int)$thread->thread_id,$fixture,(int)\XF::visitor()->user_id,$player,$kind,$rating,$identity);
         $reply=$this->view('Sbt\\Matchday:Vote','',[]);
         $reply->setJsonParams(['saved'=>true]);
         return $reply;
+    }
+
+    public function actionReport()
+    {
+        header('Cache-Control: private, no-store, max-age=0');
+        $thread=$this->configuredThread();
+        if (!$thread) return $this->notFound();
+        $db=\XF::db();
+        // The report is limited to the anchor's forum/prefix, and each candidate
+        // thread must independently pass current XF visibility/ignore checks.
+        $candidates=$db->fetchAll('SELECT DISTINCT p.thread_id FROM xf_sbt_match_rated_player p INNER JOIN xf_thread t ON t.thread_id=p.thread_id WHERE t.node_id=? AND t.prefix_id=? AND t.discussion_state=?',[(int)$thread->node_id,(int)$thread->prefix_id,'visible']);
+        $visible=[];
+        foreach (array_chunk(array_column($candidates,'thread_id'),100) as $ids) {
+            $threads=$this->finder('XF:Thread')->where('thread_id',$ids)->fetch();
+            foreach ($threads as $candidate) {
+                if ($candidate->discussion_state==='visible' && $candidate->canView() && !\XF::visitor()->isIgnoring($candidate->user_id)) $visible[]=(int)$candidate->thread_id;
+            }
+        }
+        $report=(new RatingsReport($db))->build($visible,$this->filter('season','uint'),$this->filter('team_id','uint'));
+        return $this->view('Sbt\\Matchday:Report','sbt_matchday_report',['thread'=>$thread]+$report);
     }
 
     public function actionFeed()

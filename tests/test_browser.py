@@ -12,6 +12,17 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 1')")
     assert 'GOOOOOOOAL' in messages.inner_text()
     assert 'Normal Goal' in messages.inner_text()
+    tabs=page.get_by_role('group',name='Team line-ups')
+    assert tabs.get_by_role('button').count()==2
+    cov=tabs.get_by_role('button',name='Coventry City')
+    nor=tabs.get_by_role('button',name='Norwich City')
+    assert cov.get_attribute('aria-pressed')=='true'
+    nor.click()
+    assert nor.get_attribute('aria-pressed')=='true'
+    assert 'Norwich 1' in page.locator('[data-role=details]').inner_text()
+    cov.click()
+    assert 'Dovin' in page.locator('[data-role=details]').inner_text()
+    assert page.locator('#demo-report').get_by_role('table').count()==1
     page.locator('[data-role=delay]').select_option('30')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('1 – 1')")
     assert 'GOOOOOOOAL' not in messages.inner_text()

@@ -17,6 +17,7 @@ jobs:
           php -v
           php tests/test_match_state.php
           php tests/test_free_first.php
+          php tests/test_ratings_report.php
           python3 tests/check_package.py
       - name: Browser checks
         run: |

@@ -23,10 +23,11 @@ Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain
 ## Features
 
 - Native posts with 0–180s per-device delay, pause, text reply through XenForo's normal POST/CSRF/CAPTCHA/moderation. No direct writes to core post tables. Normal forum remains untouched.
-- Score, match clock, both starting/current listed XIs, substitutions, cards and stats if provided. Positions are inherited starting formation slots, not real-time tracking. Missing coverage is not invented.
+- Score, match clock, both starting/current listed XIs (two direct team tabs), substitutions, cards and stats if provided. Positions are inherited starting formation slots, not real-time tracking. Missing coverage is not invented.
 - Server observation timestamps, snapshot watermark and post/edit cutoff are shared by all panels. Goals/cards/substitution/VAR markers in chat use first observation timestamps, not guessed event wall-clock times. Corrected/removed provider events disappear from the next eligible snapshot.
 - Replay seeks by server timestamp and is clamped to the selected broadcast delay; it never refreshes the provider. Latest 40 eligible posts at that time, not a perfect reconstruction of old edited/deleted posts. Snapshot retention defaults to two days, configurable 1–30 only if provider rights allow. Native daily cleanup plus opportunistic pruning. Old native posts remain in XenForo.
 - Local 1–10 player ratings and one changeable man-of-the-match vote per logged-in, non-banned user per thread/fixture. Voting opens only after a final snapshot is at least 180 seconds old; replay suppresses voting and the composer. Read aggregates only on the ratings tab. No provider calls for votes; no need for a paid player-ratings feed. Ratings require available line-ups; missing provider data leaves them unavailable. Vote data stays in the forum DB, is removed on uninstall and orphaned users/threads are cleaned by cron.
+- Historical player ratings report: open the link under the match information panel. Filter by July-to-June season or team, and compare equal-match averages, vote-weighted averages, number of rated fixtures and number of submissions. Provider player/team IDs and names are stored only when a rating is submitted, independently of temporary snapshots. Players changing teams have separate rows. Reports are limited to currently viewable, non-ignored threads in the anchor thread's forum/prefix; duplicate threads for one fixture contribute to the same match mean, but their individual submissions remain separate. No API calls. No names of voters are exposed; deleted users' votes are excluded and cleaned up. Retained identities/ratings are removed on thread deletion or uninstall; confirm storage rights and privacy with the owner.
 - Delay is a viewing convenience, **not** site-wide spoiler protection. Normal threads, search, notifications, emails, other pages and user-authored contextual spoilers remain unfiltered. Provider latency is additional.
 
 ## Local development
@@ -34,6 +35,7 @@ Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain
 ```sh
 php tests/test_match_state.php
 php tests/test_free_first.php
+php tests/test_ratings_report.php
 find upload -name '*.php' -exec php -l {} \;
 node --check upload/js/sbt/matchday/matchday.js
 python3 tests/check_package.py

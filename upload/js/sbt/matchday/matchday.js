@@ -47,9 +47,15 @@
         if(!Object.keys(state.stats).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
         Object.entries(state.stats).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
       } else {
-        const pick=el('select','input sbt-team-pick');pick.setAttribute('aria-label','Select team line-up');[home,away].forEach(t=>{const o=el('option','',t.name);o.value=t.id;pick.append(o);});
         if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
-        pick.value=selectedTeam;pick.addEventListener('change',()=>{selectedTeam=Number(pick.value);renderMatch();});details.append(pick);
+        const teams=el('div','sbt-team-tabs');teams.setAttribute('role','group');teams.setAttribute('aria-label','Team line-ups');
+        [home,away].forEach(t=>{
+          const button=el('button','',t.name);button.type='button';button.dataset.team=String(t.id);
+          button.setAttribute('aria-pressed',String(t.id===selectedTeam));
+          button.addEventListener('click',()=>{selectedTeam=t.id;renderMatch();details.querySelector('[data-team="'+t.id+'"]')?.focus();});
+          teams.append(button);
+        });
+        details.append(teams);
         const l=state.lineups[selectedTeam];if(!l){details.append(el('p','sbt-muted','Line-up not available yet.'));return;}
         details.append(el('div','sbt-muted',`Starting formation ${l.formation || 'unknown'} · ${l.active.length} listed on pitch${l.uncertain?' · incomplete substitution data':''}`));
         const rows=new Map();l.active.forEach(p=>{const parts=String(p.grid||'').split(':');const row=Number(parts[0])||99;const col=Number(parts[1])||99;if(!rows.has(row)) rows.set(row,[]);rows.get(row).push({p,col});});

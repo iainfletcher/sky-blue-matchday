@@ -14,12 +14,13 @@ class Setup extends AbstractSetup
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_catalog (team_id INT UNSIGNED NOT NULL,season SMALLINT UNSIGNED NOT NULL,next_poll INT UNSIGNED NOT NULL DEFAULT 0,observed_at INT UNSIGNED NOT NULL DEFAULT 0,payload MEDIUMTEXT NULL,PRIMARY KEY (team_id,season)) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_rating (thread_id INT UNSIGNED NOT NULL,fixture_id INT UNSIGNED NOT NULL,user_id INT UNSIGNED NOT NULL,player_id INT UNSIGNED NOT NULL,rating TINYINT UNSIGNED NOT NULL,PRIMARY KEY (thread_id,fixture_id,user_id,player_id),KEY player (thread_id,fixture_id,player_id)) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_motm (thread_id INT UNSIGNED NOT NULL,fixture_id INT UNSIGNED NOT NULL,user_id INT UNSIGNED NOT NULL,player_id INT UNSIGNED NOT NULL,PRIMARY KEY (thread_id,fixture_id,user_id),KEY player (thread_id,fixture_id,player_id)) ENGINE=InnoDB');
+        $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_rated_player (thread_id INT UNSIGNED NOT NULL,fixture_id INT UNSIGNED NOT NULL,player_id INT UNSIGNED NOT NULL,team_id INT UNSIGNED NOT NULL,player_name VARCHAR(255) NOT NULL,team_name VARCHAR(255) NOT NULL,kickoff INT UNSIGNED NOT NULL,PRIMARY KEY (thread_id,fixture_id,player_id),KEY team_date (team_id,kickoff)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
     }
 
     public function upgrade(array $stepParams = []) { $this->install($stepParams); }
 
     public function uninstall(array $stepParams = [])
     {
-        foreach (['motm','rating','catalog','thread','quota','snapshot','poll'] as $name) $this->db()->query('DROP TABLE IF EXISTS xf_sbt_match_'.$name);
+        foreach (['rated_player','motm','rating','catalog','thread','quota','snapshot','poll'] as $name) $this->db()->query('DROP TABLE IF EXISTS xf_sbt_match_'.$name);
     }
 }

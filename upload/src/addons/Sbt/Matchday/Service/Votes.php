@@ -32,9 +32,11 @@ final class Votes
         return ['open'=>true,'canVote'=>$canVote,'players'=>array_values($players)];
     }
 
-    public function save(int $thread,int $fixture,int $user,int $player,string $kind,int $rating): void
+    public function save(int $thread,int $fixture,int $user,int $player,string $kind,int $rating,array $identity): void
     {
         if ($kind==='rating' && $rating>=1 && $rating<=10) {
+            // Keep the minimum identity needed for the report, independently of snapshot retention.
+            $this->db->query('INSERT INTO xf_sbt_match_rated_player (thread_id,fixture_id,player_id,team_id,player_name,team_name,kickoff) VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE team_id=VALUES(team_id),player_name=VALUES(player_name),team_name=VALUES(team_name),kickoff=VALUES(kickoff)',[$thread,$fixture,$player,(int)$identity['teamId'],mb_substr($identity['name'],0,255),mb_substr($identity['teamName'],0,255),(int)$identity['kickoff']]);
             $this->db->query('INSERT INTO xf_sbt_match_rating (thread_id,fixture_id,user_id,player_id,rating) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE rating=VALUES(rating)',[$thread,$fixture,$user,$player,$rating]);
         } elseif ($kind==='motm') {
             $this->db->query('INSERT INTO xf_sbt_match_motm (thread_id,fixture_id,user_id,player_id) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE player_id=VALUES(player_id)',[$thread,$fixture,$user,$player]);

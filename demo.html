@@ -23,7 +23,16 @@
 .sbt-shirt { display:inline-flex; align-items:center; justify-content:center; position:relative; border-radius:50%; width:30px; height:30px; background:var(--sbt-blue); color:var(--sbt-ink); font-weight:700; margin-bottom:4px; }
 .sbt-card { display:inline-block; background:#f4d34c; color:#222; padding:1px 4px; font-size:10px; border-radius:2px; margin-left:2px; }
 .sbt-player-sub { color:#c9fbd0; font-weight:bold; }
-.sbt-team-pick { width:100%; padding:8px; margin-bottom:8px; }
+.sbt-team-tabs { display:flex; gap:4px; padding:3px; margin-bottom:12px; border:1px solid var(--sbt-line); border-radius:7px; }
+.sbt-team-tabs button { flex:1; min-width:0; padding:9px 6px; border:0; border-radius:4px; background:transparent; color:inherit; font:inherit; font-weight:600; cursor:pointer; overflow-wrap:anywhere; }
+.sbt-team-tabs button[aria-pressed=true] { background:var(--sbt-blue); color:var(--sbt-ink); }
+.sbt-team-tabs button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.sbt-report-table { overflow-x:auto; }
+.sbt-report-table table { border-collapse:collapse; width:100%; }
+.sbt-report-table th,.sbt-report-table td { padding:10px; border-bottom:1px solid var(--sbt-line); text-align:left; }
+.sbt-report-table td:nth-child(n+3),.sbt-report-table th:nth-child(n+3) { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sbt-report-filters { display:flex; flex-wrap:wrap; gap:8px; padding:12px; align-items:center; }
+.sbt-report-filters a[aria-current=page] { font-weight:bold; text-decoration:underline; }
 .sbt-event { display:grid; grid-template-columns:45px 1fr; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); font-size:13px; }
 .sbt-event strong { display:block; }
 .sbt-stat { padding:7px 0; }
@@ -67,7 +76,7 @@
         <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button><button type="button" data-tab="ratings" aria-pressed="false">Ratings</button>
       </div>
       <div data-role="details" class="sbt-details">Data appears here when available.</div>
-      <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking.</div>
+      <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking. <a href="#demo-report">Player ratings report (example)</a></div>
     </section>
     <section class="block-container sbt-panel sbt-chat" aria-label="Match discussion">
       <div class="sbt-chat-head"><strong>Live discussion</strong><span class="sbt-muted" data-role="status" role="status">Connecting…</span></div>
@@ -85,7 +94,9 @@
     </section>
   </div>
 </div>
- </main><script>(function () {
+<section id="demo-report" class="sbt-md block-container" style="margin-top:16px;padding:12px">
+<h2>Community player ratings — example</h2><p>Illustrative historical ratings. Average match rating gives each game equal weight.</p>
+<div class="sbt-report-table"><table><thead><tr><th>Player</th><th>Team</th><th>Avg match / 10</th><th>Matches rated</th><th>Ratings</th><th>Vote-weighted / 10</th></tr></thead><tbody><tr><td>Rudoni</td><td>Coventry City</td><td>7.80</td><td>12</td><td>248</td><td>7.91</td></tr><tr><td>Wright</td><td>Coventry City</td><td>7.42</td><td>10</td><td>193</td><td>7.55</td></tr><tr><td>Dovin</td><td>Coventry City</td><td>7.15</td><td>12</td><td>220</td><td>7.20</td></tr></tbody></table></div></section> </main><script>(function () {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
@@ -134,9 +145,15 @@
         if(!Object.keys(state.stats).length) details.append(el('p','sbt-muted','No statistics available for this fixture yet.'));
         Object.entries(state.stats).forEach(([name,values])=>{const a=values[home.id],b=values[away.id], stat=el('div','sbt-stat'),label=el('div','sbt-stat-label');label.append(el('strong','',show(a)),el('span','',name),el('strong','',show(b)));stat.append(label); const x=parseFloat(a),y=parseFloat(b);if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x+y>0){const track=el('div','sbt-stat-track'),l=el('span'),r=el('span');l.style.flex=String(x);r.style.flex=String(y);track.append(l,r);stat.append(track);}details.append(stat);});
       } else {
-        const pick=el('select','input sbt-team-pick');pick.setAttribute('aria-label','Select team line-up');[home,away].forEach(t=>{const o=el('option','',t.name);o.value=t.id;pick.append(o);});
         if(![home.id,away.id].includes(selectedTeam)) selectedTeam=home.name.toLowerCase().includes('coventry')?home.id:away.name.toLowerCase().includes('coventry')?away.id:home.id;
-        pick.value=selectedTeam;pick.addEventListener('change',()=>{selectedTeam=Number(pick.value);renderMatch();});details.append(pick);
+        const teams=el('div','sbt-team-tabs');teams.setAttribute('role','group');teams.setAttribute('aria-label','Team line-ups');
+        [home,away].forEach(t=>{
+          const button=el('button','',t.name);button.type='button';button.dataset.team=String(t.id);
+          button.setAttribute('aria-pressed',String(t.id===selectedTeam));
+          button.addEventListener('click',()=>{selectedTeam=t.id;renderMatch();details.querySelector('[data-team="'+t.id+'"]')?.focus();});
+          teams.append(button);
+        });
+        details.append(teams);
         const l=state.lineups[selectedTeam];if(!l){details.append(el('p','sbt-muted','Line-up not available yet.'));return;}
         details.append(el('div','sbt-muted',`Starting formation ${l.formation || 'unknown'} · ${l.active.length} listed on pitch${l.uncertain?' · incomplete substitution data':''}`));
         const rows=new Map();l.active.forEach(p=>{const parts=String(p.grid||'').split(':');const row=Number(parts[0])||99;const col=Number(parts[1])||99;if(!rows.has(row)) rows.set(row,[]);rows.get(row).push({p,col});});
