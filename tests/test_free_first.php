@@ -1,0 +1,63 @@
+<?php
+$base=__DIR__.'/../upload/src/addons/Sbt/Matchday/Service/';
+foreach (['PollBudget','ProviderBusy','Provider','FixtureMatcher','MatchState','Votes'] as $class) require_once $base.$class.'.php';
+use Sbt\Matchday\Service\PollBudget as P;
+use Sbt\Matchday\Service\FixtureMatcher as F;
+use Sbt\Matchday\Service\Provider;
+use Sbt\Matchday\Service\Votes;
+$n=0;
+function check($actual,$expected,$label){global $n;if($actual!==$expected)throw new RuntimeException($label.': '.var_export($actual,true));$n++;echo "PASS $label\n";}
+foreach ([[0,60],[64,60],[65,90],[79,90],[80,120],[89,120],[90,180],[94,180],[95,null],[100,null]] as [$used,$expected]) check(P::interval('2H',$used,1000,900),$expected,'cadence '.$used);
+check(P::interval('HT',50,1000,900),300,'half-time');
+check(P::interval('FT',20,1000,900),null,'full-time');
+check(P::interval('PST',0,1000,900),86400,'postponed recheck');
+check(P::interval('NS',0,1000,1040),60,'kickoff imminent');
+check(P::interval('NS',0,1000,5000),2200,'pre-match slow');
+check(P::day(86399),19700101,'UTC day');
+check(P::tomorrow(86399),86400,'UTC reset');
+$used=3;$t=0;while($t<120*60){$status=$t>=48*60&&$t<63*60?'HT':'2H';$i=P::interval($status,$used,$t,0);if($i===null)break;$used++;$t+=$i;}
+check($used<=95,true,'120-minute match stays in budget');
+function fixture($id,$kick,$name,$status='NS',$team=1){return ['fixture'=>['id'=>$id,'timestamp'=>$kick,'status'=>['short'=>$status]],'teams'=>['home'=>['id'=>$team,'name'=>'Coventry'],'away'=>['id'=>2,'name'=>$name]]];}
+$now=1800000000;$a=fixture(10,$now+300,'Norwich City');$b=fixture(11,$now+600,'Bristol City');
+check(F::find([$a,$b],1,'Match Thread: Coventry v Norwich City',$now-60,$now),10,'unique opponent match');
+check(F::find([$a,$b],1,'Match Thread: Coventry v Norwich',$now-60,$now),0,'partial opponent fails closed');
+check(F::find([$a,fixture(12,$now+100,'Norwich City')],1,'Norwich City vs Coventry',$now-60,$now),0,'ambiguous fixture rejected');
+check(F::find([$a],1,'Norwich City vs Coventry',$now-700000,$now),0,'old thread rejected');
+check(F::find([fixture(10,$now+300,'Norwich City','PST')],1,'Norwich City vs Coventry',$now-60,$now),0,'postponed rejected');
+check(F::find([fixture(10,$now+300,'Norwich City','NS',99)],1,'Norwich City vs Coventry',$now-60,$now),0,'wrong team rejected');
+check(Votes::open(null),false,'no snapshot cannot vote');
+check(Votes::open(['state'=>['status'=>'2H','lineups'=>[]]]),false,'live vote closed');
+check(Votes::open(['state'=>['status'=>'FT','lineups'=>[]]]),false,'no line-ups cannot vote');
+$state=['status'=>'FT','lineups'=>[['teamId'=>1,'active'=>[['id'=>1,'name'=>'Test']]]]];
+check(Votes::open(['state'=>$state]),true,'final eligible players');
+// A deterministic DB double verifies reservation ordering/limits; this does not replace real MySQL concurrency testing.
+final class FakeDb {
+    public array $used=[];private int $affected=0;private int $nextRequest=0;
+    public function query($sql,$args=[]){
+        $this->affected=0;
+        if(str_contains($sql,'xf_sbt_match_api_gate')){
+            if(str_starts_with($sql,'UPDATE') && $this->nextRequest<=$args[1]){$this->nextRequest=$args[0];$this->affected=1;}
+        }
+        elseif(str_starts_with($sql,'INSERT IGNORE')){$this->used[$args]??=0;}
+        elseif(str_contains($sql,'used=used+1')&&$this->used[$args[0]]<$args[1]){$this->used[$args[0]]++;$this->affected=1;}
+        return $this;
+    }
+    public function rowsAffected(){return $this->affected;}
+    public function fetchOne($sql,$day){return $this->used[$day]??0;}
+}
+$db=new FakeDb();$provider=new Provider($db);$accepted=0;
+for($i=0;$i<200;$i++)if($provider->reserve($now))$accepted++;
+check($accepted,95,'shared reservation cap');
+check($provider->used($now),95,'failed reservations do not increment');
+check($provider->reserve(P::tomorrow($now)),true,'new UTC day available');
+check($provider->claimSlot($now),true,'first global rate slot');
+check($provider->claimSlot($now),false,'parallel fixture cannot acquire same slot');
+check($provider->claimSlot($now+7),false,'rate limit before eight seconds');
+check($provider->claimSlot($now+8),true,'new slot after eight seconds');
+$gate=new Provider(new FakeDb());$slots=0;
+for($second=0;$second<60;$second++)if($gate->claimSlot($now+$second))$slots++;
+check($slots,8,'at most eight requests in one minute');
+check(Votes::sameFixture(42,42),true,'matching fixture accepts vote');
+check(Votes::sameFixture(42,43),false,'stale fixture vote rejected');
+check(Votes::sameFixture(0,0),false,'empty fixture rejected');
+echo "$n checks passed\n";

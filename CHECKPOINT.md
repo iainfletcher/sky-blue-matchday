@@ -1,2 +1,3 @@
-# Initial alpha import
-Full runtime source and offline demo recovered. Archive generation via python package.py. No licensed XenForo staging instance or live API credentials. Original alpha has 30-second provider polling; do not enable data on a 100/day key until the free-first branch is reviewed.
+# Sky Blue Matchday 0.2.0 Alpha — final review
+
+Verified commit 4efc5db: 63 PHP checks, PHP/JS lint, XML, Chromium and installer packaging passed. Review fixes: site-wide eight-second API gate, retry after a busy gate or HTTP 429, fixture-ID check on voting, valid-account guard, regression tests and canonical free-only main policy. Latest CI pending. No licensed XF staging instance or live API key; actual archive install/upgrade, permissions/CSRF/posting, concurrent MySQL and provider free-season/public-display/retention rights remain release gates. Do not deploy to the forum until verified. User explicitly authorised merging free features into main after review.

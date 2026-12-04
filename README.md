@@ -1,49 +1,62 @@
-# Sky Blue Matchday — 0.1.0 Alpha
+# Sky Blue Matchday — 0.2.0 Alpha (free-first)
 
-An independent XenForo 2.3 add-on for Sky Blues Talk (not affiliated with the forum). Existing match threads remain canonical. The add-on adds a dedicated live match centre, not a second chat database or a replacement for the forum.
+Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain canonical. No affiliation with the forum. **Staging candidate only:** no licensed XenForo installation or live provider key is available to this project.
 
-**Status: staging candidate, NOT production-verified.** The PHP match projection and the actual UI JavaScript have been tested locally; no licensed XenForo instance, owner access, real API key or live API response was available. Verify all XenForo integration points on a staging installation first.
+## Owner setup
 
-## Installation for the owner
+1. Back up the forum database and files. Use a staging copy with PHP 8+ and XenForo 2.3.x.
+2. Build the installer with `python3 package.py`, or download the ZIP artifact from a successful GitHub Actions build. In Admin CP → Add-ons → Install/upgrade from archive, choose `SkyBlueMatchday-0.2.0-alpha.zip`. Alternatively copy the contents of `upload/` into the XenForo root and use Admin CP to install/upgrade `Sbt/Matchday`. The ZIP is assembled from source, not exported by a licensed XenForo installation; verify import and file checks before enabling. Archive installer config: https://docs.xenforo.com/manual/configuration/add-ons.
+3. Go to Setup → Options → Sky Blue Matchday. Leave disabled while configuring.
+4. Choose **manual**: thread ID (number at the end of the thread URL) and optional fixture ID. OR **automatic**: exact forum node ID and exact Match Thread prefix ID. Automatic links appear on matching threads, including old ones. Node/prefix zero disables auto. Manual thread settings override automatic mapping, including a zero fixture ID.
+5. **Chat-only is entirely free:** leave API key and fixture ID blank. The match centre uses the forum's existing sessions, permissions and native posts. No new accounts, services or API calls.
+6. **Optional match data:** use a dedicated API-Football free-plan key only if the desired season and public display/storage rights are available. For automatic fixture discovery, enter the provider's Coventry team ID and season start year (e.g. 2026 for 2026/27, if covered). A recent match thread must contain the full provider opponent name and uniquely match a nearby fixture; otherwise use the manual IDs. No guessed IDs or automatic thread creation. The add-on remembers successful links.
+7. Enable the centre, open a match thread and click Open live matchday centre. If a custom style prevents the template modification from applying, check Appearance → Template modifications → sbt_matchday_link. Direct route: `index.php?sbt-matchday/&thread_id=12345` or `/sbt-matchday/?thread_id=12345` relative to the board root. Disable immediately to roll back; uninstall removes add-on tables/options, not native threads/posts.
 
-1. Back up the forum database and files. Confirm XenForo 2.3.x and PHP 8.0+; test on a clone using the forum's actual style and add-ons.
-2. In the staging Admin CP, open **Add-ons → Install/upgrade from archive**, select `SkyBlueMatchday-0.1.0-alpha.zip`, and install. This requires XenForo archive installation to be enabled and writable files. Alternatively extract the ZIP, merge the contents of `upload/` into the XenForo root, then install **Sky Blue Matchday** in Admin CP (or `php cmd.php xf-addon:install Sbt/Matchday`). The ZIP is manually assembled in XenForo's release layout, not exported by a running XF installation. If data import fails, stop and inspect the errors, don't enable the add-on on production.
-3. Go to **Setup → Options → Sky Blue Matchday**. Leave it disabled while configuring. Enter the existing match thread ID (number at the end of its URL, e.g. `threads/example.12345/` → `12345`), a positive API-Football fixture ID, and the direct API-Sports API key. Find fixture IDs in the API-Football dashboard or use its `/fixtures` endpoint. API key stored in XenForo options, accessible to trusted admins; do not share it. Leave key blank to test chat-only mode, but a positive fixture ID is still required.
-4. Enable the match centre. Open that thread and click **Open live matchday centre**. If the template modification does not match the custom style, check Appearance → Template modifications → `sbt_matchday_link`; the direct URL is `index.php?sbt-matchday/&thread_id=12345` for a non-friendly URL setup, or `/sbt-matchday/?thread_id=12345` for friendly URLs (relative to the board root).
-5. Confirm the score is for the correct fixture and complete the staging acceptance checklist below. Only then consider a low-risk production pilot. Disable the option immediately if anything is wrong. Disable before switching fixtures and update both IDs together. Uninstall removes only the two add-on tables plus XF-managed add-on data; original threads/posts remain intact.
+## Zero additional subscription target
 
-No Redis, npm build, separate server, cron, external JavaScript or external imagery is required. API requests are made only by the server; users never receive the API key. API-Football `fixtures?ids=...` includes embedded events/line-ups/statistics when available. An active viewer triggers refresh attempts; the SQL lease caps polling across workers. No background polling when no one is watching. A key and plan granting public display rights are required for live data. Do not assume an API subscription includes redistribution rights; check terms with the provider and site owner.
+- Existing PHP/MySQL hosting; vanilla JavaScript and native XenForo cron for retention. No Redis, WebSocket SaaS, LLM calls, paid API plan, external images, or frontend build required.
+- Chat polls every five seconds while foregrounded. Each active viewer reads up to 100 native post entities, shows at most 40 permitted posts. Load test on the forum before a busy match.
+- Shared DB reservation counts each provider request including discovery, failures and retries, capped at **95 per UTC day per installation**, even on paid keys. The provider's daily quota headers can tighten this cap. Use a dedicated key; other users/installations using the same account are outside this local cap. A separate atomic site-wide gate spaces attempts at least eight seconds apart, including fixture discovery, so the free 10/min limit is respected by this installation. The provider has 100 daily requests and 10/min on free, but limits seasons: https://www.api-football.com/pricing/.
+- Live polling starts at 60s; after 65/80/90 requests slows to 90/120/180s. Half-time 5 minutes; far before kickoff slow (up to daily); completed fixtures stop. No viewer = no API calls; no key = no API calls. Discovery has a shared daily cache; errors back off. Quota exhaustion does not stop chat. Current-season access and data coverage are not verified; do not buy anything merely to use chat. No guarantee that 95 requests will cover every long match or multiple fixtures.
+- Data requests are server-side to the fixed API-Football endpoint; key stays in trusted admin options. Do not commit or share keys. Provider response can include events, line-ups and stats in one request, depending on coverage. See https://www.api-football.com/documentation-v3 and https://www.api-football.com/terms.
 
-## How it works
+## Features
 
-- One active thread and fixture at a time, enabled explicitly by the admin.
-- The view shows the latest 40 eligible visible native posts, refreshed every 5 seconds while foregrounded; ignores and entity visibility are checked on each response. Native post creation uses XenForo's existing reply endpoint, CSRF, permissions, CAPTCHA and moderation path; no direct post writes. The client never follows reply redirects or displays native response bodies. The composer is text-only; use the original thread for rich replies, attachments and moderation.
-- Each football API response is projected into a whole-state snapshot after receipt. SQL selects only snapshots with `observed_at <= server_time - selected_delay`. Chat uses the same cutoff on post and last-edit dates. Delay 0–180 seconds, stored locally per browser, not a permanent account preference. Changing delay clears prior state and invalidates old requests. Pausing freezes the visible data. Delayed posts appear after their timestamp becomes eligible. Recently edited posts are withheld instead of showing their earlier version.
-- Starting XI + substitutions/dismissals reconstruct current listed players, inherited formation slots only; no real-time tactical position tracking. Missing/unmatched changes are marked where detected. Score and stats come from provider snapshots, so VAR corrections can replace earlier values. Missing data is not invented.
-- Provider polling is limited to once every 30 seconds around the match; slower far before/after and a 120-second retry after errors. About 240 requests per two live hours with continuous viewers (not per user). Snapshots retained for 48 hours and pruned during successful refresh. Provider coverage and latency vary; delaying observed data is conservative and may compound broadcast latency. Delayed feed does not guarantee synchronisation across different viewers' streams.
-- Normal threads, alerts, search, widgets, emails and other pages are **not spoiler-filtered**. Native alert generation is unchanged. Chat plain text hides common quote/spoiler/media blocks but custom BBCode and contextual spoilers are not guaranteed hidden. Users can deliberately choose Live. This is a viewing convenience, not a security boundary.
+- Native posts with 0–180s per-device delay, pause, text reply through XenForo's normal POST/CSRF/CAPTCHA/moderation. No direct writes to core post tables. Normal forum remains untouched.
+- Score, match clock, both starting/current listed XIs (two direct team tabs), substitutions, cards and stats if provided. Positions are inherited starting formation slots, not real-time tracking. Missing coverage is not invented.
+- Server observation timestamps, snapshot watermark and post/edit cutoff are shared by all panels. Goals/cards/substitution/VAR markers in chat use first observation timestamps, not guessed event wall-clock times. Corrected/removed provider events disappear from the next eligible snapshot.
+- Replay seeks by server timestamp and is clamped to the selected broadcast delay; it never refreshes the provider. Latest 40 eligible posts at that time, not a perfect reconstruction of old edited/deleted posts. Snapshot retention defaults to two days, configurable 1–30 only if provider rights allow. Native daily cleanup plus opportunistic pruning. Old native posts remain in XenForo.
+- Local 1–10 player ratings and one changeable man-of-the-match vote per logged-in, non-banned user per thread/fixture. Voting opens only after a final snapshot is at least 180 seconds old; replay suppresses voting and the composer. Read aggregates only on the ratings tab. The submitted fixture ID must match the configured fixture, preventing votes from a stale browser tab after remapping. No provider calls for votes; no need for a paid player-ratings feed. Ratings require available line-ups; missing provider data leaves them unavailable. Vote data stays in the forum DB, is removed on uninstall and orphaned users/threads are cleaned by cron.
+- Historical player ratings report: open the link under the match information panel. Filter by July-to-June season or team, and compare equal-match averages, vote-weighted averages, number of rated fixtures and number of submissions. Provider player/team IDs and names are stored only when a rating is submitted, independently of temporary snapshots. Players changing teams have separate rows. Reports are limited to currently viewable, non-ignored threads in the anchor thread's forum/prefix; duplicate threads for one fixture contribute to the same match mean, but their individual submissions remain separate. No API calls. No names of voters are exposed; deleted users' votes are excluded and cleaned up. Retained identities/ratings are removed on thread deletion or uninstall; confirm storage rights and privacy with the owner.
+- Delay is a viewing convenience, **not** site-wide spoiler protection. Normal threads, search, notifications, emails, other pages and user-authored contextual spoilers remain unfiltered. Provider latency is additional.
 
-## Staging acceptance checklist (not yet run)
+## Local development
 
-- Archive installation, options rendering, template compile, link insertion, both URL modes, native dark/light styles; disable/uninstall with normal thread intact.
-- Guest, normal member, ignored author, restricted forum, locked thread, moderated/deleted/edited posts. Ensure feed returns no private data and CDN/proxy does not cache personalised JSON. Test user bans, native spam controls and permissions.
-- Verify actual reply submission, CSRF, flood check, CAPTCHA and pending moderation; native response formats may differ by XenForo version/add-ons. Check duplicate submission after ambiguous responses. Confirm JS never follows native redirects.
-- Use a licensed live API key and historical fixture first; validate real response shape, scoring, card/substitution directions, VAR corrections, missing coverage and API limits. During a test match compare live/30s/90s browser windows. Verify error/recovery and changing fixture.
-- Load test with expected concurrent viewers: each active viewer makes a request every ~5 sec and may load 100 native post entities. This is not a production capacity guarantee. Consider a permission-aware cache/incremental feed before a high-traffic fixture. Verify the lease under concurrency and quota usage.
-- Check keyboard operation, mobile, accessibility, custom styles and no JavaScript errors on actual forum. Review privacy, licence and retention with owner.
+```sh
+php tests/test_match_state.php
+php tests/test_free_first.php
+php tests/test_ratings_report.php
+find upload -name '*.php' -exec php -l {} \;
+node --check upload/js/sbt/matchday/matchday.js
+python3 tests/check_package.py
+python3 package.py
+```
 
-## Local development and tests
+Open `demo.html` in a browser (fictional data; no API calls). Use delay, replay and Preview full-time for ratings. To run browser checks, install Playwright (`python3 -m pip install playwright; python3 -m playwright install chromium`), then `python3 tests/test_browser.py`. No proprietary XenForo code included.
 
-`php tests/test_match_state.php` — pure PHP projection, delay, cards, substitutions, correction, missing data, redaction, poll timing.
+## Staging acceptance (required before production)
 
-`python tests/build_demo.py` — creates standalone fictional HTML using actual add-on templates/CSS/JS.
+- Install/upgrade archive, validate all XML, options, templates, native cron execution, custom theme, disable/uninstall with native posts intact.
+- Test guest, member, banned/ignored author, private forum, locked thread, moderated/edited/deleted posts; verify no private data leaks and CDN does not cache personalised JSON. Native posting, CSRF, CAPTCHA, flood check, reply redirect and moderation must be tested with the real XF version.
+- Check exact automatic prefix/node, ambiguous/no fixture, manual override, match remap, blank key and current-season free-plan coverage. Live data requires provider public-display and retention permission; club crests are deliberately omitted.
+- Test simultaneous PHP workers and a fake or historical API response: atomic quota reservations, 95 cap, reset at UTC midnight, provider errors/rate-limit headers, no replay or voting HTTP calls; inspect actual quota dashboard.
+- Compare live/30s/90s/180s views, VAR correction, replay bounds, edits, and ratings eligibility/CSRF/range. Test concurrent votes and manual remap. Assess GDPR/privacy, licences and retention with owner.
+- Load test expected concurrency (5-second feed); no production capacity claim. A lightweight incremental feed can follow if the existing server needs it.
 
-`python tests/test_browser.py` — Chromium/Playwright smoke test for live and delayed states, tabs, pause, demo compose and mobile width. Requires Python Playwright + Chromium at `/usr/bin/chromium` (adjust for other OS). No real reply is sent in demo.
+## Branch policy
 
-`python package.py` — generates file integrity hashes and install archive. PHP `php -l` and `node --check` provide syntax checks. No proprietary XenForo code included.
+`main` is the canonical free-only version. Every feature must run on existing XenForo hosting without a paid service or subscription; optional data must remain usable within free quotas or gracefully degrade. Temporary task branches are for review and should be deleted after merging. Any future paid edition must live on a separate branch and must not remove or degrade free features in `main`.
 
-## Next iterations
+## Scope / roadmap
 
-Admin fixture picker, automatic thread-to-fixture mapping, incremental permission-aware post feeds, match event markers in chat, native rich reply/quote/reaction controls, stronger spoiler mode, calibration based on goal arrival, load testing and opt-in fixture replay. Do not turn on site-wide spoiler suppression without a full design review.
-
-References: https://docs.xenforo.com/devs/lets-build-an-add-on ; https://docs.xenforo.com/manual/configuration/add-ons ; https://www.api-football.com/documentation-v3 ; https://www.api-football.com/news/post/how-to-optimize-api-sports-calls-and-quota-usage
+No paid feature dependencies. Automatic creation of new forum threads, league tables, site-wide spoiler filtering, native rich-text composer/reactions, and perfect historical replay are deliberately deferred. Open issues for staging failures. Licence selection pending repository owner's decision.
