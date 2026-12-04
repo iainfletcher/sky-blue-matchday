@@ -77,6 +77,8 @@ Using them costs no extra calls, only storage and UI. Other endpoints cost calls
 - **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.
 - **B12:** replay hides posts edited after the replay moment (documented).
 - **B13:** UI strings are not phrases.
+- **B15 (found 4 Dec while screenshotting):** the Ratings tab lists everyone who played for both teams (`MatchState::players`) in one flat list with no team label. The demo shows only Coventry's players, so it hides this. On SBT that means about 28 rows with Ipswich's players mixed in. Fix options: rate only the configured team (`sbtMatchTeam`), or group the rows under team headings. Owner to choose.
+- **B16:** "1 MOTM votes" and "1 votes" (no singular form) in the Ratings tab.
 - **Load:** every viewer costs a full XF bootstrap plus about 5 SELECTs every 5 seconds. That is fine for dozens of viewers. For hundreds, add a shared feed cache per thread and delay bucket.
 - **Free API plan:** current-season access and display rights are unverified. A free key and one `fixtures?ids=` call settles it.
 - All the staging items in the README's acceptance list.
