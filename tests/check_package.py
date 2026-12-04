@@ -9,7 +9,7 @@ opts={x.attrib['option_id'] for x in ET.parse(addon/'_data/options.xml').getroot
 for expected in ['sbtMatchEnabled','sbtMatchThread','sbtMatchFixture','sbtMatchApiKey','sbtMatchAutoNode','sbtMatchAutoPrefix','sbtMatchTeam','sbtMatchSeason','sbtMatchArchiveDays']:
     assert expected in opts,expected
 meta=json.loads((addon/'addon.json').read_text())
-assert meta['version_string']=='0.2.1 Alpha'
+assert meta['version_string']=='0.2.2 Alpha'
 # XF version ids: major*1000000 + minor*10000 + patch*100 + state*10 + n (Alpha=1, Beta=3, RC=5, stable=7)
 import re
 m=re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?: (Alpha|Beta|Release Candidate)(?: (\d+))?)?',meta['version_string'])
@@ -21,4 +21,8 @@ for p in (root/'upload').rglob('*.php'):
     subprocess.run(['php','-l',str(p)],check=True)
 subprocess.run(['node','--check',str(root/'upload/js/sbt/matchday/matchday.js')],check=True)
 assert (root/'upload/js/sbt/matchday/matchday.js').read_text().strip() in (root/'demo.html').read_text(), 'demo.html JS is stale: run python3 tests/sync_demo.py'
+defaults={x.attrib['option_id']:x.findtext('default_value') for x in ET.parse(addon/'_data/options.xml').getroot()}
+# Preset for Sky Blues Talk (checked live 4 Dec 2026); must still install switched off.
+assert defaults['sbtMatchEnabled']=='0' and defaults['sbtMatchApiKey'] in (None,'')
+assert (defaults['sbtMatchAutoNode'],defaults['sbtMatchAutoPrefix'],defaults['sbtMatchTeam'],defaults['sbtMatchSeason'])==('7','4','1346','0'),defaults
 print('Package static checks passed')
