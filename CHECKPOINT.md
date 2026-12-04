@@ -2,6 +2,8 @@
 
 - 0.2.2: live polling now speeds up through the match (first half ~2 min, 46'–70' ~85s, 70'–FT ~45s) instead of slowing down as the budget ran out. See docs/REVIEW.md "0.2.2". Also: options preset for Sky Blues Talk (node 7, prefix 4, team 1346, season 0 = automatic July rollover); still installs disabled, so chat-only setup is just ticking Enable. PR #3 merged and verified on main at `8cecf0607a899643dcde7406622f4b5a8cbc4c88`. All 96 PHP checks, both browser suites, static checks and packaging passed (Actions run 47327396715; installer artifact 15838390090). Team ID 1346 independently corroborated; authenticated lookup and current-season access still unverified. Extra-time reserves are soft allowances; simulated timings are approximate. Existing installations retain their saved option values.
 
+- PR #4 (merged): demo and browser test use this season's Coventry City 2-0 Ipswich Town (1 Dec 2026). The real XIs, Coventry shirt numbers and goals are used; the sub, chat, stats and ratings are invented. No runtime change. Screenshots for sharing are produced from `demo.html` (crop to `.sbt-md` / `.sbt-layout`).
+
 ## Main at PR #2 (0.2.1)
 
 - PR #1 and PR #2 merged. Latest runtime: `dab988db936a1aab8761a7efed08da08934f2068`. All 89 PHP checks, both Chromium suites, lint, XML and packaging passed in the reviewed PR #2 build (Actions run 47325571000). Documentation-only cleanup follows.
