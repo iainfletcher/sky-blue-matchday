@@ -9,6 +9,7 @@ class Setup extends AbstractSetup
     {
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_poll (fixture_id INT UNSIGNED NOT NULL PRIMARY KEY,next_poll INT UNSIGNED NOT NULL DEFAULT 0,last_success INT UNSIGNED NOT NULL DEFAULT 0) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_snapshot (fixture_id INT UNSIGNED NOT NULL,observed_at INT UNSIGNED NOT NULL,payload MEDIUMTEXT NOT NULL,PRIMARY KEY (fixture_id,observed_at),KEY observed_at (observed_at)) ENGINE=InnoDB');
+        $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_api_gate (gate_id TINYINT UNSIGNED NOT NULL PRIMARY KEY,next_request INT UNSIGNED NOT NULL DEFAULT 0) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_quota (quota_day INT UNSIGNED NOT NULL PRIMARY KEY,used INT UNSIGNED NOT NULL DEFAULT 0) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_thread (thread_id INT UNSIGNED NOT NULL PRIMARY KEY,fixture_id INT UNSIGNED NOT NULL) ENGINE=InnoDB');
         $this->db()->query('CREATE TABLE IF NOT EXISTS xf_sbt_match_catalog (team_id INT UNSIGNED NOT NULL,season SMALLINT UNSIGNED NOT NULL,next_poll INT UNSIGNED NOT NULL DEFAULT 0,observed_at INT UNSIGNED NOT NULL DEFAULT 0,payload MEDIUMTEXT NULL,PRIMARY KEY (team_id,season)) ENGINE=InnoDB');
@@ -21,6 +22,6 @@ class Setup extends AbstractSetup
 
     public function uninstall(array $stepParams = [])
     {
-        foreach (['rated_player','motm','rating','catalog','thread','quota','snapshot','poll'] as $name) $this->db()->query('DROP TABLE IF EXISTS xf_sbt_match_'.$name);
+        foreach (['rated_player','motm','rating','catalog','thread','quota','api_gate','snapshot','poll'] as $name) $this->db()->query('DROP TABLE IF EXISTS xf_sbt_match_'.$name);
     }
 }

@@ -33,6 +33,8 @@ final class FeedCache
             $days=max(1,min(30,$archiveDays));
             $this->db->query('DELETE FROM xf_sbt_match_snapshot WHERE observed_at<?',$observed-$days*86400);
             $this->db->query('DELETE FROM xf_sbt_match_quota WHERE quota_day<?',PollBudget::day($observed-7*86400));
+        } catch (ProviderBusy $e) {
+            $this->db->query('UPDATE xf_sbt_match_poll SET next_poll=? WHERE fixture_id=?',[time()+$e->retrySeconds(),$fixture]);
         } catch (\Throwable $e) {
             // Do not log provider exceptions that may contain credentials.
             $next=$provider->used(time())>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow(time()):time()+300;

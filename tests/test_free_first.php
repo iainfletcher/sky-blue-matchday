@@ -1,6 +1,6 @@
 <?php
 $base=__DIR__.'/../upload/src/addons/Sbt/Matchday/Service/';
-foreach (['PollBudget','Provider','FixtureMatcher','MatchState','Votes'] as $class) require_once $base.$class.'.php';
+foreach (['PollBudget','ProviderBusy','Provider','FixtureMatcher','MatchState','Votes'] as $class) require_once $base.$class.'.php';
 use Sbt\Matchday\Service\PollBudget as P;
 use Sbt\Matchday\Service\FixtureMatcher as F;
 use Sbt\Matchday\Service\Provider;
@@ -32,10 +32,13 @@ $state=['status'=>'FT','lineups'=>[['teamId'=>1,'active'=>[['id'=>1,'name'=>'Tes
 check(Votes::open(['state'=>$state]),true,'final eligible players');
 // A deterministic DB double verifies reservation ordering/limits; this does not replace real MySQL concurrency testing.
 final class FakeDb {
-    public array $used=[];private int $affected=0;
+    public array $used=[];private int $affected=0;private int $nextRequest=0;
     public function query($sql,$args){
         $this->affected=0;
-        if(str_starts_with($sql,'INSERT IGNORE')){$this->used[$args]??=0;}
+        if(str_contains($sql,'xf_sbt_match_api_gate')){
+            if(str_starts_with($sql,'UPDATE') && $this->nextRequest<=$args[1]){$this->nextRequest=$args[0];$this->affected=1;}
+        }
+        elseif(str_starts_with($sql,'INSERT IGNORE')){$this->used[$args]??=0;}
         elseif(str_contains($sql,'used=used+1')&&$this->used[$args[0]]<$args[1]){$this->used[$args[0]]++;$this->affected=1;}
         return $this;
     }
@@ -47,4 +50,14 @@ for($i=0;$i<200;$i++)if($provider->reserve($now))$accepted++;
 check($accepted,95,'shared reservation cap');
 check($provider->used($now),95,'failed reservations do not increment');
 check($provider->reserve(P::tomorrow($now)),true,'new UTC day available');
+check($provider->claimSlot($now),true,'first global rate slot');
+check($provider->claimSlot($now),false,'parallel fixture cannot acquire same slot');
+check($provider->claimSlot($now+7),false,'rate limit before eight seconds');
+check($provider->claimSlot($now+8),true,'new slot after eight seconds');
+$gate=new Provider(new FakeDb());$slots=0;
+for($second=0;$second<60;$second++)if($gate->claimSlot($now+$second))$slots++;
+check($slots,8,'at most eight requests in one minute');
+check(Votes::sameFixture(42,42),true,'matching fixture accepts vote');
+check(Votes::sameFixture(42,43),false,'stale fixture vote rejected');
+check(Votes::sameFixture(0,0),false,'empty fixture rejected');
 echo "$n checks passed\n";

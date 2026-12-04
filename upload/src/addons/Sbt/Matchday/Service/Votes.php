@@ -12,6 +12,11 @@ final class Votes
         return $snapshot && in_array($snapshot['state']['status']??'', ['FT','AET','PEN'], true) && count(MatchState::players($snapshot['state']))>0;
     }
 
+    public static function sameFixture(int $requested,int $configured): bool
+    {
+        return $requested>0 && $requested===$configured;
+    }
+
     public function summary(int $thread,int $fixture,int $user,array $snapshot,bool $canVote): array
     {
         $players=MatchState::players($snapshot['state']);

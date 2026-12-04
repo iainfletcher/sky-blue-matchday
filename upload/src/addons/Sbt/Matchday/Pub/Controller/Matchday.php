@@ -33,7 +33,7 @@ class Matchday extends AbstractController
     private function canVote($thread): bool
     {
         $visitor=\XF::visitor();
-        return (bool)$visitor->user_id && !$visitor->is_banned && $thread->canView();
+        return (bool)$visitor->user_id && !$visitor->is_banned && $visitor->user_state==='valid' && $thread->canView();
     }
 
     public function actionVote()
@@ -49,6 +49,7 @@ class Matchday extends AbstractController
             ? (int)$this->options()->sbtMatchFixture
             : (int)\XF::db()->fetchOne('SELECT fixture_id FROM xf_sbt_match_thread WHERE thread_id=?',$thread->thread_id);
         if (!$fixture || trim((string)$this->options()->sbtMatchApiKey)==='') return $this->noPermission();
+        if (!Votes::sameFixture($this->filter('fixture_id','uint'),$fixture)) return $this->error('Match fixture changed; reload the match centre before voting.');
         $snapshot=(new FeedCache())->at($fixture,$now-180);
         if (!Votes::open($snapshot)) return $this->noPermission();
         $player=$this->filter('player_id','uint');

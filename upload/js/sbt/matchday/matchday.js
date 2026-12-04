@@ -77,7 +77,7 @@
       try {
         if(demoProvider){const p=votes.players.find(x=>x.id===player);if(kind==='rating'){p.mine=rating;p.average=rating;p.count=1;}else{votes.players.forEach(x=>{x.myMotm=x.id===player;x.motm=x.myMotm?1:0;});}renderMatch();return;}
         const form=get('vote-form');if(!form)throw Error('vote form unavailable');
-        const fd=new FormData(form);fd.set('player_id',player);fd.set('kind',kind);fd.set('rating',rating);fd.set('_xfResponseType','json');
+        const fd=new FormData(form);fd.set('fixture_id',String(lastFixture));fd.set('player_id',player);fd.set('kind',kind);fd.set('rating',rating);fd.set('_xfResponseType','json');
         const res=await fetch(form.action,{method:'POST',body:fd,credentials:'same-origin',redirect:'manual',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
         if(!res.ok || !(await res.json()).saved)throw Error('vote not confirmed');
         restart(false);

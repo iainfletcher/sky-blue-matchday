@@ -4,6 +4,7 @@ namespace Sbt\Matchday\Service;
 final class PollBudget
 {
     public const DAILY_LIMIT = 95;
+    public const MIN_SPACING = 8;
 
     public static function day(int $now): int { return (int)gmdate('Ymd', $now); }
     public static function tomorrow(int $now): int { return (int)(floor($now / 86400) + 1) * 86400; }
