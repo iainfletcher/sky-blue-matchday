@@ -11,15 +11,19 @@ with sync_playwright() as p:
     score=page.locator('[data-role=score]');messages=page.locator('[data-role=messages]')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 0')")
     assert 'GOOOOOOOAL' in messages.inner_text()
-    assert 'Normal Goal' in messages.inner_text()
+    assert 'Goal · Thomas-Asante' in messages.inner_text()
+    assert 'Normal Goal' not in messages.inner_text()
     assert '88′' in messages.inner_text()  # late goal marker visible when live
+    assert page.locator('[data-role=mode-pill]').inner_text().upper()=='LIVE'
     tabs=page.get_by_role('group',name='Team line-ups')
     assert tabs.get_by_role('button').count()==2
     cov=tabs.get_by_role('button',name='Coventry City')
     nor=tabs.get_by_role('button',name='Ipswich Town')
     assert cov.get_attribute('aria-pressed')=='true'
+    assert page.locator('.sbt-pitch--away').count()==0
     nor.click()
     assert nor.get_attribute('aria-pressed')=='true'
+    assert page.locator('.sbt-pitch--away').count()==1
     assert 'Walton' in page.locator('[data-role=details]').inner_text()
     cov.click()
     assert 'Rushworth' in page.locator('[data-role=details]').inner_text()
@@ -37,6 +41,10 @@ with sync_playwright() as p:
     assert 'YC' in page.locator('.sbt-ptable tr',has_text='Fatawu').inner_text()
     page.get_by_role('group',name='Team player stats').get_by_role('button',name='Coventry City').click()
     page.locator('[data-tab=lineups]').click()
+    # Delay nudge button steps delay cleanly
+    page.locator('[data-delay-nudge="15"]').click()
+    assert page.locator('[data-role=delay]').input_value()=='10'
+    assert '10S DELAY' in page.locator('[data-role=mode-pill]').inner_text().upper()
     page.locator('[data-role=delay]').select_option('30')
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('1 – 0')")
     assert 'GOOOOOOOAL' not in messages.inner_text()
@@ -57,6 +65,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 0')")
     page.locator('[data-role=replay-toggle]').click()
     page.wait_for_function("document.querySelector('[data-role=replay-toggle]').textContent==='Return to live'")
+    assert page.locator('[data-role=mode-pill]').inner_text().upper()=='REPLAY'
     page.locator('[data-role=replay-range]').evaluate("(e)=>{e.value=String(Number(e.min)+40);e.dispatchEvent(new Event('change'));}")
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('1 – 0')")
     assert 'GOOOOOOOAL' not in messages.inner_text()
@@ -75,12 +84,22 @@ with sync_playwright() as p:
     page.wait_for_function("!document.querySelector('[data-role=ratings-link]').hidden")
     page.locator('[data-role=pause]').click()
     assert page.locator('[data-role=status]').inner_text()=='Paused'
+    assert page.locator('[data-role=mode-pill]').inner_text().upper()=='PAUSED'
     page.locator('[data-role=pause]').click()
     page.locator('form.sbt-compose textarea').fill('<script>alert(1)</script>')
     page.locator('button[type=submit]').click()
     assert 'Demo only' in page.locator('[data-role=reply-status]').inner_text()
+    # Mobile view: defaults to Chat with sticky mini-score and switcher to Match
     page.set_viewport_size({'width':390,'height':844})
+    assert page.locator('[data-role=mobile-bar]').is_visible()
+    assert 'Coventry City' in page.locator('[data-role=mini-score]').inner_text()
+    assert page.locator('.sbt-chat').is_visible()
+    assert not page.locator('.sbt-info-panel').is_visible()
+    page.locator('[data-mobile-view=match]').click()
+    assert page.locator('.sbt-info-panel').is_visible()
+    assert not page.locator('.sbt-chat').is_visible()
+    page.locator('[data-mobile-view=chat]').click()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors,errors
     browser.close()
-print('PASS Chromium: delay, markers, replay, ratings link at full-time, pause, demo reply and mobile')
+print('PASS Chromium: delay, nudge, away kit, markers, replay, ratings link at full-time, pause, demo reply and mobile')

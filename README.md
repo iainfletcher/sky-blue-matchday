@@ -1,4 +1,4 @@
-# Sky Blue Matchday 0.4.0 Alpha and Sky Blue Player Ratings 0.1.0 Alpha (free-first)
+# Sky Blue Matchday 0.4.1 Alpha and Sky Blue Player Ratings 0.1.0 Alpha (free-first)
 
 Two independent XenForo 2.3 add-ons for Sky Blues Talk, built and installed separately from this repository:
 
@@ -26,7 +26,7 @@ The owner split ratings out of the centre on 4 Dec 2026, so each can be installe
 ## Owner setup
 
 1. Back up the forum database and files. Use a staging copy with PHP 8+ and XenForo 2.3.x.
-2. Build the installer with `python3 package.py`, or download the ZIP artifact from a successful GitHub Actions build. In Admin CP → Add-ons → Install/upgrade from archive, choose `SkyBlueMatchday-0.4.0-alpha.zip`. Alternatively copy the contents of `upload/` into the XenForo root and use Admin CP to install/upgrade `Sbt/Matchday`. The ZIP is assembled from source, not exported by a licensed XenForo installation; verify import and file checks before enabling. Archive installer config: https://docs.xenforo.com/manual/configuration/add-ons.
+2. Build the installer with `python3 package.py`, or download the ZIP artifact from a successful GitHub Actions build. In Admin CP → Add-ons → Install/upgrade from archive, choose `SkyBlueMatchday-0.4.1-alpha.zip`. Alternatively copy the contents of `upload/` into the XenForo root and use Admin CP to install/upgrade `Sbt/Matchday`. The ZIP is assembled from source, not exported by a licensed XenForo installation; verify import and file checks before enabling. Archive installer config: https://docs.xenforo.com/manual/configuration/add-ons.
 3. Go to Setup → Options → Sky Blue Matchday. **Everything is preset for Sky Blues Talk** and the add-on installs switched off:
    - Forum node **7** and prefix **4** (automatic mode): every Match Thread in Coventry City General Chat gets the centre, with no per-match setup.
    - Team **1346** (Coventry City in API-Football; please confirm on the API dashboard) and season **0 = automatic**, which rolls over each July.
@@ -48,7 +48,7 @@ The owner split ratings out of the centre on 4 Dec 2026, so each can be installe
 ## Zero additional subscription target
 
 - Existing PHP/MySQL hosting; vanilla JavaScript and native XenForo cron for retention. No Redis, WebSocket SaaS, LLM calls, paid API plan, external images, or frontend build required.
-- Chat polls every five seconds while foregrounded. Each active viewer reads up to 100 native post entities, shows at most 40 permitted posts. Load test on the forum before a busy match.
+- Chat polls every 5 seconds while foregrounded by default (configurable 3–30s via **Live feed poll interval**; automatically slows to 15s when the match is not in play and chat is quiet, stops polling in Replay mode, and adds ±15% client jitter). Feed polls skip `xf_session_activity` writes, check snapshots via an index-only `observed_at` lookup when unchanged, hydrate 45 native `XF:Post` entities first (expanding to 100 only when ignored/unviewable posts leave fewer than 40 visible) with full per-viewer `canView()` and `censorText()`, and omit the post list when the viewer's SHA-256 window hash (`posts_hash`) is unchanged. Load test on the forum before a busy match.
 - Shared DB reservation counts each provider request including discovery, failures and retries, capped at **95 per UTC day per installation**, even on paid keys. The provider's daily quota headers can tighten this cap. Use a dedicated key; other users/installations using the same account are outside this local cap. A separate atomic site-wide gate spaces attempts at least eight seconds apart, including fixture discovery, so the free 10/min limit is respected by this installation. The provider has 100 daily requests and 10/min on free, but limits seasons: https://www.api-football.com/pricing/.
 - Live polling gets faster as the match goes on: the remaining daily budget is spread over the rest of the match, weighted first half ×1, 46'–70' ×1.5, 70' to the final whistle ×3, keeping small reserves for half-time, possible extra time and retries. From kick-off that is roughly every 125s, 85s and 45s (82 calls for a league match); extra time is covered at about 5-minute intervals. Half-time 5 minutes; far before kickoff slow (up to daily); completed fixtures are rechecked once after 30 minutes for late corrections, then stop. No viewer = no API calls; no key = no API calls. Discovery has a shared daily cache; errors back off. Quota exhaustion does not stop chat. Current-season access and data coverage are not verified; do not buy anything merely to use chat. No guarantee that 95 requests will cover every long match or multiple fixtures.
 - Data requests are server-side to the fixed API-Football endpoint; key stays in trusted admin options. Do not commit or share keys. Provider response can include events, line-ups and stats in one request, depending on coverage. See https://www.api-football.com/documentation-v3 and https://www.api-football.com/terms.
@@ -82,9 +82,10 @@ php tests/test_ballot.php
 php tests/test_ratings_link.php
 php tests/test_ratings_bridge.php    # the centre's side of ratings, on SQLite
 php tests/test_feed_cache.php
+php tests/test_thread_feed.php
 find upload -name '*.php' -exec php -l {} \;
 node --check upload/js/sbt/matchday/matchday.js upload/js/sbt/ratings/ratings.js
-python3 tests/sync_demo.py      # after editing matchday.js: demo.html embeds it verbatim
+python3 tests/sync_demo.py      # after editing matchday.js or sbt_matchday.less: demo.html embeds both verbatim
 python3 tests/check_package.py
 python3 package.py              # both installers; python3 package.py Ratings for one
 ```

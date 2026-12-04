@@ -38,7 +38,7 @@ final class FixtureMatcher
         $title=self::words($title); $matches=[];
         foreach ($fixtures as $f) {
             $id=(int)($f['fixture']['id']??0); $kick=(int)($f['fixture']['timestamp']??0);
-            if (!$id || !$kick || $kick<$now-21600 || $kick>$now+604800 || $created<$kick-604800 || $created>$kick+14400) continue;
+            if (!$id || !$kick || $kick<$now-21600 || $kick>$now+604800 || $created<$kick-1209600 || $created>$kick+14400) continue;
             if (in_array($f['fixture']['status']['short']??'', ['CANC','PST','ABD','TBD'], true)) continue;
             $home=$f['teams']['home']??[]; $away=$f['teams']['away']??[];
             $opponent=(int)($home['id']??0)===$team?$away:((int)($away['id']??0)===$team?$home:[]);

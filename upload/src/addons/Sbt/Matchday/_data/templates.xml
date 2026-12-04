@@ -1,61 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates>
-<template type="public" title="sbt_matchday" version_id="40010" version_string="0.4.0 Alpha"><![CDATA[<xf:title>Sky Blue Matchday</xf:title>
+<template type="public" title="sbt_matchday" version_id="40110" version_string="0.4.1 Alpha"><![CDATA[<xf:title>{$thread.title} — Matchday Live</xf:title>
 <xf:css src="sbt_matchday.less" />
 <xf:js src="sbt/matchday/matchday.js" />
-<div class="sbt-md" data-sbt-matchday="1" data-thread="{$thread.thread_id}" data-feed="{{ link('sbt-matchday/feed', null, {'thread_id': $thread.thread_id}) }}">
+<div class="sbt-md" data-sbt-matchday="1" data-view="chat" data-thread="{$thread.thread_id}" data-feed="{{ link('sbt-matchday/feed', null, {'thread_id': $thread.thread_id}) }}">
   <div class="sbt-controls block-container">
-    <div><strong>Matchday Live</strong><div class="sbt-muted">Sky Blues Talk · live discussion</div></div>
-    <label>Broadcast delay <select data-role="delay" class="input"><option value="0">Live</option><option value="15">15 sec</option><option value="30">30 sec</option><option value="45">45 sec</option><option value="60">60 sec</option><option value="90">90 sec</option><option value="120">120 sec</option><option value="180">180 sec</option></select></label>
+    <div class="sbt-brand">
+      <div class="sbt-brand-row"><strong>Matchday Live</strong><span class="sbt-mode-pill sbt-mode-pill--live" data-role="mode-pill">Live</span></div>
+      <div class="sbt-muted">Sky Blues Talk · live discussion</div>
+    </div>
+    <div class="sbt-delay-group">
+      <label for="sbt-delay-select">Broadcast delay</label>
+      <div class="sbt-delay-stepper">
+        <button type="button" class="button sbt-nudge" data-delay-nudge="-15" aria-label="Decrease broadcast delay">−15s</button>
+        <select id="sbt-delay-select" data-role="delay" class="input"><option value="0">Live</option><option value="10">10 sec</option><option value="15">15 sec</option><option value="20">20 sec</option><option value="30">30 sec</option><option value="45">45 sec</option><option value="60">60 sec</option><option value="75">75 sec</option><option value="90">90 sec</option><option value="120">120 sec</option><option value="150">150 sec</option><option value="180">180 sec</option></select>
+        <button type="button" class="button sbt-nudge" data-delay-nudge="15" aria-label="Increase broadcast delay">+15s</button>
+      </div>
+    </div>
     <button type="button" class="button" data-role="pause" aria-pressed="false">Pause</button>
     <button type="button" class="button" data-role="replay-toggle" aria-pressed="false">Replay</button>
     <div data-role="replay-controls" hidden><label>Replay time <input type="range" data-role="replay-range" step="1" min="0" max="0" value="0" /></label><span class="sbt-muted" data-role="replay-label"></span></div>
   </div>
   <p class="sbt-notice">Delay applies only inside this centre, not ordinary threads, alerts or other pages. Provider latency is additional. <a href="{{ link('threads', $thread) }}">Open normal thread (may contain spoilers)</a>.</p>
+  <p class="sbt-ratings-link block-container" data-role="ratings-link" hidden><a class="button button--primary" href="#">Rate the players</a> <span class="sbt-muted">in the forum's Player Ratings thread</span></p>
+  <div class="sbt-mobile-bar block-container" data-role="mobile-bar">
+    <div class="sbt-mini-score" data-role="mini-score">Waiting for match data…</div>
+    <div class="sbt-mobile-switch" role="group" aria-label="Switch mobile view">
+      <button type="button" data-mobile-view="chat" aria-pressed="true">Chat</button>
+      <button type="button" data-mobile-view="match" aria-pressed="false">Match</button>
+    </div>
+  </div>
   <div class="sbt-layout">
-    <section class="block-container sbt-panel" aria-label="Match information">
+    <section class="block-container sbt-panel sbt-info-panel" aria-label="Match information">
       <div class="sbt-score" data-role="score">Waiting for delayed match data…</div>
       <div class="sbt-tabs" role="group" aria-label="Match information tabs">
         <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button><button type="button" data-tab="players" aria-pressed="false">Players</button>
       </div>
       <div data-role="details" class="sbt-details">Data appears here when available.</div>
       <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking.</div>
-      <p class="sbt-ratings-link" data-role="ratings-link" hidden><a class="button" href="#">Rate the players</a> <span class="sbt-muted">in the forum's Player Ratings thread</span></p>
     </section>
     <section class="block-container sbt-panel sbt-chat" aria-label="Match discussion">
-      <div class="sbt-chat-head"><strong>Live discussion</strong><span class="sbt-muted" data-role="status" role="status">Connecting…</span></div>
-      <div class="sbt-messages" data-role="messages" tabindex="0" aria-label="Latest visible posts"></div>
-      
+      <div class="sbt-chat-head"><strong>Live discussion</strong><span class="sbt-muted" data-role="status">Connecting…</span></div>
+      <div class="sbt-messages-wrap">
+        <div class="sbt-messages" data-role="messages" tabindex="0" aria-label="Latest visible posts"></div>
+        <button type="button" class="button button--primary sbt-jump-latest" data-role="jump-latest" hidden>New posts ↓</button>
+      </div>
         <xf:if is="$canReply">
 <xf:form action="{{ link('threads/add-reply', $thread) }}" class="sbt-compose">
-          <label for="sbt-match-message" class="sbt-muted">Reply to the original match thread</label>
+          <label for="sbt-match-message" class="sbt-muted">Reply to the original match thread <span class="sbt-shortcut">(Ctrl/⌘+Enter to send)</span></label>
           <textarea id="sbt-match-message" name="message" class="input" rows="2" required="required" placeholder="Come on City!"></textarea>
-          
           <xf:captcha />
 <div class="sbt-send"><span data-role="reply-status" role="status"></span><button type="submit" class="button button--primary">Send</button></div>
         </xf:form>
 <xf:else />
 <div class="sbt-compose sbt-muted">Sign in with permission to reply to join the discussion.</div>
 </xf:if>
-      
       <noscript><p class="sbt-notice">JavaScript is needed for live updates. The normal thread is available above.</p></noscript>
     </section>
   </div>
+  <span class="sbt-sr-only" data-role="announce" aria-live="polite" aria-atomic="true"></span>
 </div>
 ]]></template>
-<template type="public" title="sbt_matchday.less" version_id="40010" version_string="0.4.0 Alpha"><![CDATA[.sbt-md { --sbt-blue:#76c5ed; --sbt-ink:#102f48; --sbt-line:rgba(130,150,170,.28); }
+<template type="public" title="sbt_matchday.less" version_id="40110" version_string="0.4.1 Alpha"><![CDATA[.sbt-md { --sbt-blue:#76c5ed; --sbt-away:#f4c16d; --sbt-ink:#102f48; --sbt-line:rgba(130,150,170,.28); }
 .sbt-md * { box-sizing:border-box; }
-.sbt-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px; }
-.sbt-controls > div { flex:1; min-width:150px; }
-.sbt-controls label { display:flex; gap:8px; align-items:center; font-size:13px; }
-.sbt-controls select { width:auto; min-width:80px; }
+.sbt-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.sbt-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:12px 14px; }
+.sbt-brand { flex:1 1 180px; min-width:150px; }
+.sbt-brand-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.sbt-mode-pill { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; padding:2px 8px; border-radius:999px; background:var(--sbt-blue); color:var(--sbt-ink); }
+.sbt-mode-pill--live { background:#1f8a5b; color:#fff; }
+.sbt-mode-pill--delayed { background:var(--sbt-blue); color:var(--sbt-ink); }
+.sbt-mode-pill--paused { background:#d99a26; color:#1f1603; }
+.sbt-mode-pill--replay { background:#5c6bc0; color:#fff; }
+.sbt-delay-group { display:flex; align-items:center; gap:8px; font-size:13px; flex-wrap:wrap; }
+.sbt-delay-stepper { display:inline-flex; align-items:center; gap:4px; }
+.sbt-nudge { padding:6px 9px; font-size:12px; min-width:44px; }
+.sbt-controls select { width:auto; min-width:86px; }
 .sbt-muted { opacity:.75; font-size:12px; }
-.sbt-notice { font-size:12px; padding:8px 12px; border-left:3px solid var(--sbt-blue); }
+.sbt-notice { font-size:12px; padding:8px 12px; border-left:3px solid var(--sbt-blue); margin:10px 0; }
+.sbt-ratings-link { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:10px 0; padding:10px 14px; border-left:4px solid var(--sbt-blue); }
+.sbt-mobile-bar { display:none; }
 .sbt-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:12px; align-items:start; }
+.sbt-md--chat-only .sbt-layout { grid-template-columns:minmax(0,820px); justify-content:center; }
+.sbt-md--chat-only .sbt-info-panel,.sbt-md--chat-only .sbt-mobile-bar { display:none!important; }
 .sbt-panel { overflow:hidden; min-width:0; }
 .sbt-score { background:#123650; color:#fff; text-align:center; padding:20px 12px; min-height:100px; }
 .sbt-scoreline { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; font-weight:700; }
-.sbt-scoreline strong { font-size:30px; white-space:nowrap; }
+.sbt-scoreline strong { font-size:30px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .sbt-match-clock { color:#b4e6ff; font-size:12px; margin-top:10px; }
 .sbt-tabs { display:flex; border-bottom:1px solid var(--sbt-line); }
 .sbt-tabs button { flex:1; border:0; background:transparent; color:inherit; cursor:pointer; padding:13px 5px; border-bottom:3px solid transparent; font:inherit; }
@@ -66,6 +97,7 @@
 .sbt-pitch-row { display:flex; justify-content:space-around; gap:3px; }
 .sbt-player { flex:1; max-width:120px; min-width:0; text-align:center; font-size:11px; overflow-wrap:anywhere; }
 .sbt-shirt { display:inline-flex; align-items:center; justify-content:center; position:relative; border-radius:50%; width:30px; height:30px; background:var(--sbt-blue); color:var(--sbt-ink); font-weight:700; margin-bottom:4px; }
+.sbt-pitch--away .sbt-shirt { background:var(--sbt-away); color:#2a1904; }
 .sbt-card { display:inline-block; background:#f4d34c; color:#222; padding:1px 4px; font-size:10px; border-radius:2px; margin-left:2px; }
 .sbt-card--red { background:#d64545; color:#fff; }
 .sbt-ptable { overflow-x:auto; margin:0 -4px; }
@@ -86,21 +118,40 @@
 .sbt-stat { padding:7px 0; }
 .sbt-stat-label { display:flex; justify-content:space-between; gap:6px; font-size:13px; }
 .sbt-stat-track { display:flex; gap:3px; height:6px; margin-top:5px; background:var(--sbt-line); border-radius:3px; overflow:hidden; }
-.sbt-stat-track span:first-child { background:var(--sbt-blue); } .sbt-stat-track span:last-child { background:#daa563; }
-.sbt-chat-head { padding:14px; border-bottom:1px solid var(--sbt-line); display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+.sbt-stat-track span:first-child { background:var(--sbt-blue); } .sbt-stat-track span:last-child { background:var(--sbt-away); }
+.sbt-chat-head { padding:12px 14px; border-bottom:1px solid var(--sbt-line); display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+.sbt-messages-wrap { position:relative; }
 .sbt-messages { height:460px; overflow-y:auto; overscroll-behavior:contain; padding:0 12px; }
+.sbt-jump-latest { position:absolute; right:16px; bottom:12px; z-index:2; border-radius:999px; padding:6px 12px; font-size:12px; box-shadow:0 2px 8px rgba(0,0,0,.22); }
 .sbt-post { padding:10px 0; border-bottom:1px solid var(--sbt-line); }
 .sbt-post-head { display:flex; justify-content:space-between; gap:8px; font-size:12px; }
 .sbt-post-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; margin-top:4px; }
 .sbt-compose { border-top:1px solid var(--sbt-line); padding:12px; }
 .sbt-compose textarea { display:block; width:100%; resize:vertical; margin:6px 0; }
+.sbt-shortcut { font-size:11px; opacity:.7; }
 .sbt-send { display:flex; justify-content:space-between; gap:8px; align-items:center; }
 .sbt-send span { font-size:12px; }
-@media(max-width:750px) { .sbt-layout { grid-template-columns:1fr; } .sbt-messages { height:340px; } .sbt-details { max-height:520px; } .sbt-controls { gap:8px; } }
-
-.sbt-post.sbt-marker { border-left:3px solid var(--sbt-blue); background:rgba(118,197,237,.12); }
-.sbt-controls [hidden],.sbt-compose[hidden],.sbt-ratings-link[hidden] { display:none!important; }
-.sbt-ratings-link { margin:0; padding:10px 12px; border-top:1px solid var(--sbt-line); }
+.sbt-post.sbt-marker { padding:10px 8px; border-left:4px solid var(--sbt-blue); background:rgba(118,197,237,.12); }
+.sbt-post.sbt-marker--goal { border-left-color:#1f8a5b; background:rgba(31,138,91,.13); }
+.sbt-post.sbt-marker--card { border-left-color:#d9a416; background:rgba(244,211,76,.16); }
+.sbt-post.sbt-marker--red { border-left-color:#d64545; background:rgba(214,69,69,.14); }
+.sbt-post.sbt-marker--subst { border-left-color:#3a89c9; background:rgba(118,197,237,.12); }
+.sbt-post.sbt-marker--var { border-left-color:#7c5cc4; background:rgba(124,92,196,.12); }
+.sbt-controls [hidden],.sbt-compose[hidden],.sbt-ratings-link[hidden],.sbt-jump-latest[hidden] { display:none!important; }
 .sbt-controls input[type=range] { max-width:100%; }
+@media(max-width:750px) {
+  .sbt-mobile-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; position:sticky; top:0; z-index:10; padding:8px 10px; margin-bottom:10px; background:#123650; color:#fff; border-color:#123650; }
+  .sbt-mini-score { font-size:13px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .sbt-mobile-switch { display:inline-flex; gap:4px; background:rgba(255,255,255,.14); padding:3px; border-radius:6px; flex-shrink:0; }
+  .sbt-mobile-switch button { border:0; background:transparent; color:#fff; font:inherit; font-size:12px; font-weight:600; padding:5px 10px; border-radius:4px; cursor:pointer; }
+  .sbt-mobile-switch button[aria-pressed=true] { background:var(--sbt-blue); color:var(--sbt-ink); }
+  .sbt-layout { grid-template-columns:1fr; }
+  .sbt-md[data-view="chat"] .sbt-info-panel { display:none; }
+  .sbt-md[data-view="match"] .sbt-chat { display:none; }
+  .sbt-messages { height:56vh; min-height:280px; }
+  .sbt-details { max-height:60vh; }
+  .sbt-controls { gap:8px; padding:10px 12px; }
+  .sbt-shortcut { display:none; }
+}
 ]]></template>
 </templates>

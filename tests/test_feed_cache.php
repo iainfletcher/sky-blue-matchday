@@ -41,4 +41,9 @@ check($db->log,[],'no coverage for our team: nothing deleted, prior result kept'
 $db->log=[];
 $keep->invoke(new FeedCache(),7,['players'=>['1'=>[['id'=>3,'minutes'=>90]]]],1000,0);
 check($db->log,[],'unset team: nothing stored');
+$db->log=[];
+$db->next[7]=1234;
+check((new FeedCache())->latestObserved(7,1500),1234,'latestObserved performs index-only lookup');
+check($db->log,['SELECT'],'latestObserved runs a single read');
+check((new FeedCache())->latestObserved(0,1500),0,'latestObserved short-circuits fixture 0');
 echo "$n feed cache checks passed\n";

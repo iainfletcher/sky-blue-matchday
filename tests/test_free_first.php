@@ -48,7 +48,8 @@ $now=1800000000;$a=fixture(10,$now+300,'Norwich City');$b=fixture(11,$now+600,'B
 check(F::find([$a,$b],1,'Match Thread: Coventry v Norwich City',$now-60,$now),10,'unique opponent match');
 check(F::find([$a,$b],1,'Match Thread: Coventry v Norwich',$now-60,$now),0,'partial opponent fails closed');
 check(F::find([$a,fixture(12,$now+100,'Norwich City')],1,'Norwich City vs Coventry',$now-60,$now),0,'ambiguous fixture rejected');
-check(F::find([$a],1,'Norwich City vs Coventry',$now-700000,$now),0,'old thread rejected');
+check(F::find([$a],1,'Norwich City vs Coventry',$now-700000,$now),10,'early 8-day-old match thread accepted');
+check(F::find([$a],1,'Norwich City vs Coventry',$now-1300000,$now),0,'thread older than 14 days rejected');
 check(F::find([fixture(10,$now+300,'Norwich City','PST')],1,'Norwich City vs Coventry',$now-60,$now),0,'postponed rejected');
 check(F::find([fixture(10,$now+300,'Norwich City','NS',99)],1,'Norwich City vs Coventry',$now-60,$now),0,'wrong team rejected');
 // A deterministic DB double verifies reservation ordering/limits; this does not replace real MySQL concurrency testing.

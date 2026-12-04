@@ -10,7 +10,7 @@ def build(name,label):
     addon=upload/f'src/addons/Sbt/{name}'
     hashes=addon/'hashes.json'
     files=sorted(p for d in (addon,upload/f'js/sbt/{name.lower()}') for p in d.rglob('*') if p.is_file() and p!=hashes)
-    hashes.write_text(json.dumps({str(p.relative_to(upload)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files},indent=2)+'\n')
+    hashes.write_text(json.dumps({p.relative_to(upload).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in files},indent=2)+'\n')
     version=json.loads((addon/'addon.json').read_text())['version_string'].lower().replace(' ','-')
     output=root/f'{label}-{version}.zip'
     with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:

@@ -18,6 +18,8 @@
 <phrase title="option_explain.sbtMatchTeam" version_id="20210" version_string="0.2.2 Alpha">Used to find the fixture for each match thread. Preset to 1346 (Coventry City). Only used when an API key is set.</phrase>
 <phrase title="option.sbtMatchSeason" version_id="20110" version_string="0.2.1 Alpha">API-Football season (start year)</phrase>
 <phrase title="option_explain.sbtMatchSeason" version_id="20210" version_string="0.2.2 Alpha">Leave at 0 for automatic: the season changes over each July. Only set a year (e.g. 2026 for 2026/27) to override.</phrase>
+<phrase title="option.sbtMatchPollSeconds" version_id="40110" version_string="0.4.1 Alpha">Live feed poll interval (seconds)</phrase>
+<phrase title="option_explain.sbtMatchPollSeconds" version_id="40110" version_string="0.4.1 Alpha">3–30, default 5. Raise to 8–10 on busy matchdays to reduce PHP worker load. Automatically slows to 15 seconds when the match is not in play and chat is quiet.</phrase>
 <phrase title="option.sbtMatchRatingsPrefix" version_id="40010" version_string="0.4.0 Alpha">Player Ratings thread prefix ID</phrase>
 <phrase title="option_explain.sbtMatchRatingsPrefix" version_id="40010" version_string="0.4.0 Alpha">Preset to 14, the "Player Ratings" prefix on Sky Blues Talk's automated ratings threads (same forum as the match threads). After full-time the centre links to the match's ratings thread. Ratings themselves are the separate Sky Blue Player Ratings add-on. 0 hides the link.</phrase>
 <phrase title="option.sbtMatchStatDays" version_id="30010" version_string="0.3.0 Alpha">Keep provider player stats (days)</phrase>

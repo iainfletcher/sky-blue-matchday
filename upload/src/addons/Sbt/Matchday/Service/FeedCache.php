@@ -42,7 +42,10 @@ final class FeedCache
         } catch (ProviderBusy $e) {
             $this->db->query('UPDATE xf_sbt_match_poll SET next_poll=? WHERE fixture_id=?',[time()+$e->retrySeconds(),$fixture]);
         } catch (\Throwable $e) {
-            // Do not log provider exceptions that may contain credentials.
+            // Log only sanitized failure summary — never credentials or raw HTTP headers.
+            if (class_exists('\\XF', false)) {
+                \XF::logError('Sbt\\Matchday: snapshot refresh failed for fixture '.$fixture.' ('.get_class($e).': '.substr($e->getMessage(), 0, 120).')');
+            }
             $next=$provider->used(time())>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow(time()):time()+300;
             $this->db->query('UPDATE xf_sbt_match_poll SET next_poll=? WHERE fixture_id=?',[$next,$fixture]);
         }
@@ -66,6 +69,12 @@ final class FeedCache
             $this->db->query('INSERT INTO xf_sbt_match_player_stat (fixture_id,player_id,team_id,player_name,minutes,rating,goals,assists,observed_at) VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE team_id=VALUES(team_id),player_name=VALUES(player_name),minutes=VALUES(minutes),rating=VALUES(rating),goals=VALUES(goals),assists=VALUES(assists),observed_at=VALUES(observed_at)',
                 [$fixture,(int)$p['id'],$team,isset($p['name'])?mb_substr((string)$p['name'],0,100):null,$cap($p['minutes']??null,65535),$p['rating']??null,$cap($p['goals']??null,255),$cap($p['assists']??null,255),$observed]);
         }
+    }
+
+    public function latestObserved(int $fixture, int $cutoff): int
+    {
+        if (!$fixture) return 0;
+        return (int)$this->db->fetchOne('SELECT observed_at FROM xf_sbt_match_snapshot WHERE fixture_id=? AND observed_at<=? ORDER BY observed_at DESC LIMIT 1',[$fixture,$cutoff]);
     }
 
     public function at(int $fixture, int $cutoff): ?array

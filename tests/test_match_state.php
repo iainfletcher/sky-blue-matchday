@@ -30,7 +30,11 @@ check($pp[1]['goals']===null&&$pp[1]['shots']===null,'player with no stats block
 check($pp[1]['rating']===null&&$pp[1]['sub']===true,'out-of-range rating dropped, not shown');
 check(M::project($raw)['players']===[],'no player coverage: empty');
 check(M::project([])['events']===[]&&M::project([])['teams']['home']['score']===null,'absent provider coverage');
-check(M::safeMessage('hello [SPOILER]secret[/SPOILER] world')==='hello [content hidden in live view] world','spoiler removed');
+check(M::safeMessage('hello [SPOILER]secret[/SPOILER] world')==='hello [hidden spoiler] world','spoiler removed with descriptive placeholder');
+check(M::safeMessage('[IMG]https://example.com/a.jpg[/IMG]')==='[image]','image replaced cleanly');
+check(M::safeMessage('[ATTACH type="full"]123[/ATTACH]')==='[image]','space-attributed attach replaced cleanly');
+check(M::safeMessage('[MEDIA=youtube]abc[/MEDIA]')==='[embedded media]','media replaced cleanly');
+check(M::safeMessage('[QUOTE]some text[/QUOTE]')==='[quoted post]','anonymous quote replaced cleanly');
 check(!str_contains(M::safeMessage('[QUOTE]outer [QUOTE]inner[/QUOTE] secret[/QUOTE] hi'),'secret'),'nested quote fails closed');
 check(M::safeMessage('[IMG]private')==='[content hidden in live view]','unclosed media fails closed');
 $a=M::annotateEvents($s,null,100);$b=M::annotateEvents($cs,$a,200);
@@ -43,7 +47,7 @@ check($plain('[USER=55]@Dave[/USER] get in [B]YES[/B]')==='@Dave get in YES','me
 check($plain('[URL unfurl="true"]https://example.com/a[/URL]')==='https://example.com/a','XF 2.3 unfurl link keeps URL');
 check($plain("[URL='https://example.com']the goal[/URL]")==='the goal (https://example.com)','labelled link keeps its target');
 check($plain('[URL=https://example.com]https://example.com[/URL]')==='https://example.com','label equal to target not repeated');
-check($plain('[COLOR=rgb(26, 188, 156)]green[/COLOR] [SIZE=5]big[/SIZE] [LIST][*]one[/LIST]')==='green big one','formatting tags dropped');
-check($plain('[QUOTE="Bob, post: 1, member: 2"]1-0![/QUOTE]'."\n".'[I]agreed[/I]')==="[content hidden in live view]\nagreed",'quote still hidden before stripping');
+check($plain('[COLOR=rgb(26, 188, 156)]green[/COLOR] [SIZE=5]big[/SIZE] [LIST][*]one[*]two[/LIST]')==="green big\n- one\n- two",'formatting tags dropped and list bullets separated');
+check($plain('[QUOTE="Bob, post: 1, member: 2"]1-0![/QUOTE]'."\n".'[I]agreed[/I]')==="[Replying to Bob]\nagreed",'quote preserves author without leaking body');
 check($plain('Score was [1-0] at HT, [sic]')==='Score was [1-0] at HT, [sic]','ordinary brackets untouched');
 echo "$n checks passed\n";
