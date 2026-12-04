@@ -4,9 +4,9 @@
 <option option_id="sbtMatchThread" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="20"/></option>
 <option option_id="sbtMatchFixture" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="30"/></option>
 <option option_id="sbtMatchApiKey" edit_format="textbox" data_type="string"><default_value></default_value><relation group_id="sbtMatchday" display_order="40"/></option>
-<option option_id="sbtMatchAutoNode" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="50"/></option>
-<option option_id="sbtMatchAutoPrefix" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="60"/></option>
-<option option_id="sbtMatchTeam" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="70"/></option>
+<option option_id="sbtMatchAutoNode" edit_format="spinbox" data_type="unsigned_integer"><default_value>7</default_value><relation group_id="sbtMatchday" display_order="50"/></option>
+<option option_id="sbtMatchAutoPrefix" edit_format="spinbox" data_type="unsigned_integer"><default_value>4</default_value><relation group_id="sbtMatchday" display_order="60"/></option>
+<option option_id="sbtMatchTeam" edit_format="spinbox" data_type="unsigned_integer"><default_value>1346</default_value><relation group_id="sbtMatchday" display_order="70"/></option>
 <option option_id="sbtMatchSeason" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="80"/></option>
 <option option_id="sbtMatchArchiveDays" edit_format="spinbox" data_type="unsigned_integer"><default_value>2</default_value><relation group_id="sbtMatchday" display_order="90"/></option>
 <option option_id="sbtMatchAliases" edit_format="textbox" data_type="string"><default_value>Wolves = Wolverhampton Wanderers, Wolverhampton

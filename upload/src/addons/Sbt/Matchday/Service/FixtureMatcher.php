@@ -8,6 +8,14 @@ final class FixtureMatcher
         return ' '.trim(preg_replace('/[^\pL\pN]+/u',' ',strtolower($s)) ?? '').' ';
     }
 
+    /** Season option: 0 = automatic. API-Football seasons are named by start year; English seasons start in July. */
+    public static function season(int $option, int $now): int
+    {
+        if ($option) return $option;
+        $year = (int)gmdate('Y', $now);
+        return (int)gmdate('n', $now) < 7 ? $year - 1 : $year;
+    }
+
     /**
      * Admin option text, one club per line: "API name = forum name, other name".
      * Needed where the provider's short name isn't inside the forum's title, e.g. "Wolves".

@@ -98,4 +98,8 @@ check(F::find([$w],1,'Coventry City vs Wolverhampton Wanderers (H) - CBS Arena -
 check(F::find([$w],1,'Coventry City vs Wolverhampton Wanderers (H) - CBS Arena - Sat 5th December (3pm KO)',$now-60,$now,$al),20,'alias matches forum title');
 check(F::find([$w,fixture(21,$now+600,'Wolverhampton Res')],1,'Coventry City vs Wolverhampton Wanderers (H)',$now-60,$now,['wolves'=>['wolverhampton'],'wolverhampton res'=>['wolverhampton']]),0,'alias ambiguity still fails closed');
 check(F::find([fixture(22,$now+300,'Ipswich')],1,'Coventry City vs Ipswich Town (H) - Coventry Building Society Arena - Tue 1st December (8pm KO)',$now-60,$now),22,'real SBT title format matches');
+check(F::season(0,gmmktime(12,0,0,12,5,2026)),2026,'auto season mid-season');
+check(F::season(0,gmmktime(12,0,0,6,30,2027)),2026,'auto season: June is still last season');
+check(F::season(0,gmmktime(12,0,0,7,1,2027)),2027,'auto season rolls over in July');
+check(F::season(2025,gmmktime(12,0,0,12,5,2026)),2025,'explicit season overrides');
 echo "$n checks passed\n";

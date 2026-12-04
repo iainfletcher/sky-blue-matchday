@@ -21,4 +21,8 @@ for p in (root/'upload').rglob('*.php'):
     subprocess.run(['php','-l',str(p)],check=True)
 subprocess.run(['node','--check',str(root/'upload/js/sbt/matchday/matchday.js')],check=True)
 assert (root/'upload/js/sbt/matchday/matchday.js').read_text().strip() in (root/'demo.html').read_text(), 'demo.html JS is stale: run python3 tests/sync_demo.py'
+defaults={x.attrib['option_id']:x.findtext('default_value') for x in ET.parse(addon/'_data/options.xml').getroot()}
+# Preset for Sky Blues Talk (checked live 4 Dec 2026); must still install switched off.
+assert defaults['sbtMatchEnabled']=='0' and defaults['sbtMatchApiKey'] in (None,'')
+assert (defaults['sbtMatchAutoNode'],defaults['sbtMatchAutoPrefix'],defaults['sbtMatchTeam'],defaults['sbtMatchSeason'])==('7','4','1346','0'),defaults
 print('Package static checks passed')

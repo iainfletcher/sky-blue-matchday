@@ -53,6 +53,13 @@ Simulated on a match clock (`tests/test_free_first.php`):
 
 The ×3 weighting for the closing stage is more than goal-timing statistics alone justify; that's deliberate, and the weights are constants in `liveShape()`. The trade-off: first-half data is about two minutes behind at worst, against one minute before.
 
+## 0.2.2: Sky Blues Talk presets (owner's decision)
+
+The option defaults are now SBT's values: node 7, prefix 4 (both confirmed live), team 1346 and season 0. Season 0 means automatic, rolling over each July (`FixtureMatcher::season()`). Enabled still defaults to off and the API key is blank, so installing changes nothing until an admin ticks Enable; chat-only needs nothing else. `check_package.py` asserts these defaults.
+- Team 1346 is inferred from API-Sports' badge URL for Coventry, not from their docs. If it's wrong, discovery finds no match and fails closed to chat only.
+- XenForo applies option defaults on install. An existing staging install keeps its saved values (0) on upgrade, so set them by hand there.
+- A bundled API key was considered and rejected: the repo is public, the free quota is per key, and the key would tie your account to a forum you don't run.
+
 ## Still open
 
 - **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.

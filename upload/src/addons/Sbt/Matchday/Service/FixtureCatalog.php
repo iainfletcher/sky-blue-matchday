@@ -16,7 +16,7 @@ final class FixtureCatalog
         }
         $mapped=(int)$this->db->fetchOne('SELECT fixture_id FROM xf_sbt_match_thread WHERE thread_id=?',$id);
         if ($mapped) return $mapped;
-        $team=(int)$options->sbtMatchTeam; $season=(int)$options->sbtMatchSeason;
+        $team=(int)$options->sbtMatchTeam; $season=FixtureMatcher::season((int)$options->sbtMatchSeason,$now);
         if (!$allowDiscovery || $key==='' || !$team || $season<2000 || $season>2100 || $thread->post_date<$now-604800) return 0;
         $this->db->query('INSERT IGNORE INTO xf_sbt_match_catalog (team_id,season) VALUES (?,?)',[$team,$season]);
         $lease=$this->db->query('UPDATE xf_sbt_match_catalog SET next_poll=? WHERE team_id=? AND season=? AND next_poll<=?',[$now+86400,$team,$season,$now]);
