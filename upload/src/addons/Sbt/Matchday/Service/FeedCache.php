@@ -9,7 +9,10 @@ final class FeedCache
     public function refresh(int $fixture, string $key, int $now, int $archiveDays=2): void
     {
         if ($fixture<=0 || $key==='') return;
-        $this->db->query('INSERT IGNORE INTO xf_sbt_match_poll (fixture_id) VALUES (?)',$fixture);
+        // Every viewer hits this every 5 seconds: read first, and only write when a poll is actually due.
+        $due=$this->db->fetchOne('SELECT next_poll FROM xf_sbt_match_poll WHERE fixture_id=?',$fixture);
+        if ($due===false || $due===null) $this->db->query('INSERT IGNORE INTO xf_sbt_match_poll (fixture_id) VALUES (?)',$fixture);
+        elseif ((int)$due>$now) return;
         $lease=$this->db->query('UPDATE xf_sbt_match_poll SET next_poll=? WHERE fixture_id=? AND next_poll<=?',[$now+60,$fixture,$now]);
         if (!$lease->rowsAffected()) return;
         $provider=new Provider();
@@ -21,14 +24,16 @@ final class FeedCache
             $rows=$provider->fixtures(['ids'=>(string)$fixture],$key,$now);
             if ((int)($rows[0]['fixture']['id']??0)!==$fixture) throw new \RuntimeException('No matching fixture');
             $observed=time();
-            $state=MatchState::annotateEvents(MatchState::project($rows[0]),$this->at($fixture,$observed)['state']??null,$observed);
+            $previous=$this->at($fixture,$observed)['state']??null;
+            $state=MatchState::annotateEvents(MatchState::project($rows[0]),$previous,$observed);
             $json=json_encode($state,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
             $this->db->query('INSERT INTO xf_sbt_match_snapshot (fixture_id,observed_at,payload) VALUES (?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload)',[$fixture,$observed,$json]);
             $used=$provider->used($observed);
             $interval=PollBudget::interval($state['status'],$used,$observed,$state['kickoff']);
             $next=$interval===null?($used>=PollBudget::DAILY_LIMIT?PollBudget::tomorrow($observed):2147483647):$observed+$interval;
-            // Terminal state wins over the quota reset.
-            if (in_array($state['status'],['FT','AET','PEN','CANC','ABD','AWD','WO'],true)) $next=2147483647;
+            // Terminal state wins over the quota reset, after one re-check 30 minutes later
+            // to pick up late corrections (score/VAR fixes, a wrongly reported FT).
+            $next=PollBudget::afterTerminal($state['status'],(string)($previous['status']??''),$observed,$next);
             $this->db->query('UPDATE xf_sbt_match_poll SET next_poll=?,last_success=? WHERE fixture_id=?',[$next,$observed,$fixture]);
             $days=max(1,min(30,$archiveDays));
             $this->db->query('DELETE FROM xf_sbt_match_snapshot WHERE observed_at<?',$observed-$days*86400);

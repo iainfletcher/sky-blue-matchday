@@ -8,8 +8,24 @@ final class FixtureMatcher
         return ' '.trim(preg_replace('/[^\pL\pN]+/u',' ',strtolower($s)) ?? '').' ';
     }
 
-    /** Fail closed unless exactly one nearby fixture contains the full opponent name. */
-    public static function find(array $fixtures, int $team, string $title, int $created, int $now): int
+    /**
+     * Admin option text, one club per line: "API name = forum name, other name".
+     * Needed where the provider's short name isn't inside the forum's title, e.g. "Wolves".
+     */
+    public static function parseAliases(string $text): array
+    {
+        $out=[];
+        foreach (preg_split('/\R/',$text) ?: [] as $line) {
+            if (!str_contains($line,'=')) continue;
+            [$api,$names]=explode('=',$line,2);
+            $api=trim(self::words($api)); if ($api==='') continue;
+            foreach (explode(',',$names) as $n) { $n=trim(self::words($n)); if ($n!=='') $out[$api][]=$n; }
+        }
+        return $out;
+    }
+
+    /** Fail closed unless exactly one nearby fixture's opponent (provider name or an alias) is in the title. */
+    public static function find(array $fixtures, int $team, string $title, int $created, int $now, array $aliases=[]): int
     {
         $title=self::words($title); $matches=[];
         foreach ($fixtures as $f) {
@@ -19,7 +35,10 @@ final class FixtureMatcher
             $home=$f['teams']['home']??[]; $away=$f['teams']['away']??[];
             $opponent=(int)($home['id']??0)===$team?$away:((int)($away['id']??0)===$team?$home:[]);
             $name=trim((string)($opponent['name']??''));
-            if ($name!=='' && str_contains($title,self::words($name))) $matches[$id]=true;
+            if ($name==='') continue;
+            foreach (array_merge([trim(self::words($name))],$aliases[trim(self::words($name))]??[]) as $candidate) {
+                if (str_contains($title,' '.$candidate.' ')) { $matches[$id]=true; break; }
+            }
         }
         return count($matches)===1?(int)array_key_first($matches):0;
     }

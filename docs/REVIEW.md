@@ -1,0 +1,58 @@
+# Review and fixes — 4 December 2026
+
+Reviewer: Claude (Claude Code session). This is the second pass. It covers `main` after PR #1, which merged `task/matchday-zero-cost` as 0.2.0, plus the fixes in 0.2.1.
+
+## Checked against the live forum (public GET requests only)
+
+| Fact | How it was confirmed |
+|------|---------------------|
+| XenForo **2.3** | `<html data-xf="2.3">`, `preamble.min.js` (new in 2.3) |
+| Friendly URLs, Cloudflare in front, XenBase style, Tapatalk, `sv/` add-ons | Page source and headers |
+| Match threads: node **7**, prefix **4**, started by "Nick" | `data-container-key="node-7"` on a thread page, `prefix_id=4` on the forum list, `data-author` |
+| Title format `Coventry City vs Ipswich Town (H) - venue - date` | Forum list; a test now uses this exact title |
+| **JSON requests need `_xfToken`, GETs included** | Without a token: HTTP 400 "Security error occurred". With the guest token and cookie: 200 `{status:"ok",html:{…}}` |
+| `setJsonParams` values come back at the top level | XF's own `action.min.js` reads `a.reactionList`, and `defaultAjaxSuccess` reads `a.message` and `a.redirect` from the response root |
+| `XF.config.csrf` is present, and KeepAlive refreshes it and every `input[name=_xfToken]` | Page source, and `XF.KeepAlive` in `core-compiled.js` |
+| How `XF.ajax` sends requests | `X-Requested-With`, `Accept: application/json`, `_xfResponseType`, `_xfToken` (from `core-compiled.js`) |
+| Default `Cache-Control: private, no-cache, max-age=0`, and Cloudflare `DYNAMIC` | Response headers. Personalised JSON won't be cached even if the add-on's own `header()` call is overridden. |
+| `sbt-matchday` route prefix is free | `/sbt-matchday/` returns 404 |
+
+**Not checkable from outside:**
+- the PHP version (the add-on needs 8.0+; the installer refuses cleanly if it's older);
+- whether `</xf:title>` exists in XenBase's customised `thread_view` (the template modification depends on it);
+- the reply endpoint's behaviour on POST (I didn't post to a forum we don't own);
+- how session activity handles XHR requests;
+- the archive import itself.
+
+These need a staging install.
+
+## Fixed in 0.2.1
+
+| # | Was | Fix | Test |
+|---|-----|-----|------|
+| **S1** | **Showstopper:** the feed fetch sent no `_xfToken`. Confirmed live: XF 2.3 answers 400, so the centre would never have loaded for anyone. | It now sends `_xfToken` (fresh from `XF.config.csrf`, falling back to `<html data-csrf>`), `X-Requested-With` and `Accept`. The vote and reply POSTs also refresh the token. | `tests/test_feed_client.py`, which fails against the 0.2.0 JS |
+| B1 | Every poll ran INSERT plus UPDATE on one hot row | Read `next_poll` first, and write only when a poll is due | `tests/test_feed_cache.php` |
+| B3 | The chat showed raw BBCode (`[USER=5]`, `[URL unfurl="true"]`, `[B]`) | `MatchState::plainText()` after `safeMessage()`. Labelled links keep their target. Custom tags and plain brackets are left alone. | 7 cases in `test_match_state.php` |
+| B4 | Ignoring the thread starter (Nick starts every match thread) gave a 404 for the centre and an empty report | Removed. Ignore still applies to each post. | Not testable without XF |
+| B6 | The ratings tab rebuilt every 5 seconds and destroyed an open dropdown | It skips the rebuild while a rating select has focus | Browser demo |
+| B7 | The fixture matcher needed the provider's name inside the title | New option, **Opponent name aliases**, prefilled for Wolves, QPR, West Brom and others. It still fails closed if the match is ambiguous. | 5 cases in `test_free_first.php` |
+| B8 | It polled for ever after the centre was switched off | It stops on 403/404 ("Match centre closed") or 400 ("Session expired · refresh"), and backs off 5→60 seconds on other errors | `test_feed_client.py` |
+| B9 | `version_id` 1000020 meant 1.0.0 in XF's scheme | 0.2.1 Alpha = **20110**. `check_package.py` now enforces the scheme. Safe now because it has never been installed. | `check_package.py` |
+| B14 | It never re-polled after full time | One re-check 30 minutes after the first terminal status, then stop | 4 cases in `test_free_first.php` |
+
+`demo.html` embeds the JS word for word. Run `python3 tests/sync_demo.py` after editing the JS; `check_package.py` fails if the two drift apart.
+
+## Still open
+
+- **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.
+- **B12:** replay hides posts edited after the replay moment (documented).
+- **B13:** UI strings are not phrases.
+- **Load:** every viewer costs a full XF bootstrap plus about 5 SELECTs every 5 seconds. That is fine for dozens of viewers. For hundreds, add a shared feed cache per thread and delay bucket.
+- **Free API plan:** current-season access and display rights are unverified. A free key and one `fixtures?ids=` call settles it.
+- All the staging items in the README's acceptance list.
+
+## Why this might be wrong
+
+- The CSRF finding was made as a guest. A logged-in member gets the same check with their own token, and the fix handles both cases. Even so, logged-in behaviour was not observed directly.
+- The plain-text conversion is my own regex, not XF's BB code parser. Unusual nesting might produce odd text. It can't leak spoilers, because `safeMessage()` runs first.
+- The alias defaults are from my memory of the provider's short names. Wrong ones are harmless: they fail closed, and the owner can edit them.

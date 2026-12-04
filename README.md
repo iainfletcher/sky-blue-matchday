@@ -1,11 +1,18 @@
-# Sky Blue Matchday — 0.2.0 Alpha (free-first)
+# Sky Blue Matchday — 0.2.1 Alpha (free-first)
 
 Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain canonical. No affiliation with the forum. **Staging candidate only:** no licensed XenForo installation or live provider key is available to this project.
+
+## Sky Blues Talk facts (checked on the live forum, 4 Dec 2026)
+
+- XenForo **2.3** (`data-xf="2.3"`), friendly URLs, behind Cloudflare, XenBase style, Tapatalk and some `sv/` add-ons installed. PHP version is not visible from outside; the add-on needs PHP 8.0+ and the installer refuses cleanly if it's older.
+- Automated match threads: forum node **7** (Coventry City General Chat), prefix **4** ("Match Thread"), started by the account "Nick" a few days before kickoff, titled like `Coventry City vs Ipswich Town (H) - Coventry Building Society Arena - Tue 1st December (8pm KO)`. So automatic mode is: node 7, prefix 4.
+- XF 2.3 rejects every `_xfResponseType=json` request without `_xfToken`, GETs included (HTTP 400, "Security error occurred"). The feed sends it. Default response header is `Cache-Control: private, no-cache, max-age=0`; Cloudflare reports `DYNAMIC` (not cached).
+- The `sbt-matchday` route prefix is unused (404 today).
 
 ## Owner setup
 
 1. Back up the forum database and files. Use a staging copy with PHP 8+ and XenForo 2.3.x.
-2. Build the installer with `python3 package.py`, or download the ZIP artifact from a successful GitHub Actions build. In Admin CP → Add-ons → Install/upgrade from archive, choose `SkyBlueMatchday-0.2.0-alpha.zip`. Alternatively copy the contents of `upload/` into the XenForo root and use Admin CP to install/upgrade `Sbt/Matchday`. The ZIP is assembled from source, not exported by a licensed XenForo installation; verify import and file checks before enabling. Archive installer config: https://docs.xenforo.com/manual/configuration/add-ons.
+2. Build the installer with `python3 package.py`, or download the ZIP artifact from a successful GitHub Actions build. In Admin CP → Add-ons → Install/upgrade from archive, choose `SkyBlueMatchday-0.2.1-alpha.zip`. Alternatively copy the contents of `upload/` into the XenForo root and use Admin CP to install/upgrade `Sbt/Matchday`. The ZIP is assembled from source, not exported by a licensed XenForo installation; verify import and file checks before enabling. Archive installer config: https://docs.xenforo.com/manual/configuration/add-ons.
 3. Go to Setup → Options → Sky Blue Matchday. Leave disabled while configuring.
 4. Choose **manual**: thread ID (number at the end of the thread URL) and optional fixture ID. OR **automatic**: exact forum node ID and exact Match Thread prefix ID. Automatic links appear on matching threads, including old ones. Node/prefix zero disables auto. Manual thread settings override automatic mapping, including a zero fixture ID.
 5. **Chat-only is entirely free:** leave API key and fixture ID blank. The match centre uses the forum's existing sessions, permissions and native posts. No new accounts, services or API calls.
@@ -36,13 +43,15 @@ Independent XenForo 2.3 add-on for Sky Blues Talk. Existing match threads remain
 php tests/test_match_state.php
 php tests/test_free_first.php
 php tests/test_ratings_report.php
+php tests/test_feed_cache.php
 find upload -name '*.php' -exec php -l {} \;
 node --check upload/js/sbt/matchday/matchday.js
+python3 tests/sync_demo.py      # after editing matchday.js: demo.html embeds it verbatim
 python3 tests/check_package.py
 python3 package.py
 ```
 
-Open `demo.html` in a browser (fictional data; no API calls). Use delay, replay and Preview full-time for ratings. To run browser checks, install Playwright (`python3 -m pip install playwright; python3 -m playwright install chromium`), then `python3 tests/test_browser.py`. No proprietary XenForo code included.
+Open `demo.html` in a browser (fictional data; no API calls). Use delay, replay and Preview full-time for ratings. To run browser checks, install Playwright (`python3 -m pip install playwright; python3 -m playwright install chromium`), then `python3 tests/test_browser.py` and `python3 tests/test_feed_client.py` (the second drives the real network path against a fake XF 2.3 that rejects requests without a CSRF token). If Chromium is already installed elsewhere, set `CHROMIUM_PATH`. No proprietary XenForo code included.
 
 ## Staging acceptance (required before production)
 

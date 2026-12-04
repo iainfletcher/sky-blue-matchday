@@ -9,4 +9,13 @@
 <option option_id="sbtMatchTeam" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="70"/></option>
 <option option_id="sbtMatchSeason" edit_format="spinbox" data_type="unsigned_integer"><default_value>0</default_value><relation group_id="sbtMatchday" display_order="80"/></option>
 <option option_id="sbtMatchArchiveDays" edit_format="spinbox" data_type="unsigned_integer"><default_value>2</default_value><relation group_id="sbtMatchday" display_order="90"/></option>
+<option option_id="sbtMatchAliases" edit_format="textbox" data_type="string"><default_value>Wolves = Wolverhampton Wanderers, Wolverhampton
+QPR = Queens Park Rangers
+West Brom = West Bromwich Albion, West Bromwich
+Sheffield Utd = Sheffield United
+MK Dons = Milton Keynes Dons
+Manchester United = Man Utd, Man United
+Manchester City = Man City
+Tottenham = Spurs
+Nottingham Forest = Nottm Forest</default_value><edit_format_params>rows=6</edit_format_params><relation group_id="sbtMatchday" display_order="75"/></option>
 </options>

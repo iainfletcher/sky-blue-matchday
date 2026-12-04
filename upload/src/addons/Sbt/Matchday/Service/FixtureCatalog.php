@@ -34,7 +34,7 @@ final class FixtureCatalog
         $row=$this->db->fetchRow('SELECT payload,observed_at FROM xf_sbt_match_catalog WHERE team_id=? AND season=?',[$team,$season]);
         if (!$row || (int)$row['observed_at']<$now-86400) return 0;
         $fixtures=json_decode((string)$row['payload'],true);
-        $match=FixtureMatcher::find(is_array($fixtures)?$fixtures:[],$team,(string)$thread->title,(int)$thread->post_date,$now);
+        $match=FixtureMatcher::find(is_array($fixtures)?$fixtures:[],$team,(string)$thread->title,(int)$thread->post_date,$now,FixtureMatcher::parseAliases((string)($options->sbtMatchAliases??'')));
         if (!$match) return 0;
         $this->db->query('INSERT IGNORE INTO xf_sbt_match_thread (thread_id,fixture_id) VALUES (?,?)',[$id,$match]);
         return (int)$this->db->fetchOne('SELECT fixture_id FROM xf_sbt_match_thread WHERE thread_id=?',$id);

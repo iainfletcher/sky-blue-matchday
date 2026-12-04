@@ -16,7 +16,9 @@ class Matchday extends AbstractController
         $o=$this->options();
         if (!$o->sbtMatchEnabled || !$id) return null;
         $thread = $this->em()->find('XF:Thread', $id);
-        if (!$thread || $thread->discussion_state !== 'visible' || !$thread->canView() || \XF::visitor()->isIgnoring($thread->user_id)) return null;
+        // Ignoring the thread starter must not hide the centre: every automated match thread on
+        // the forum is started by the same account. Ignore is applied per post in the feed instead.
+        if (!$thread || $thread->discussion_state !== 'visible' || !$thread->canView()) return null;
         $manual=$id===(int)$o->sbtMatchThread;
         $auto=(int)$o->sbtMatchAutoNode && (int)$o->sbtMatchAutoPrefix && (int)$thread->node_id===(int)$o->sbtMatchAutoNode && (int)$thread->prefix_id===(int)$o->sbtMatchAutoPrefix;
         return ($manual || $auto)?$thread:null;
@@ -78,7 +80,7 @@ class Matchday extends AbstractController
         foreach (array_chunk(array_column($candidates,'thread_id'),100) as $ids) {
             $threads=$this->finder('XF:Thread')->where('thread_id',$ids)->fetch();
             foreach ($threads as $candidate) {
-                if ($candidate->discussion_state==='visible' && $candidate->canView() && !\XF::visitor()->isIgnoring($candidate->user_id)) $visible[]=(int)$candidate->thread_id;
+                if ($candidate->discussion_state==='visible' && $candidate->canView()) $visible[]=(int)$candidate->thread_id;
             }
         }
         $report=(new RatingsReport($db))->build($visible,$this->filter('season','uint'),$this->filter('team_id','uint'));
@@ -119,7 +121,7 @@ class Matchday extends AbstractController
         $messages=[]; $visitor=\XF::visitor();
         foreach ($posts as $p) {
             if (!$p->canView() || $visitor->isIgnoring($p->user_id)) continue;
-            $text = MatchState::safeMessage((string)$p->message);
+            $text = MatchState::plainText(MatchState::safeMessage((string)$p->message));
             $text = \XF::app()->stringFormatter()->censorText($text);
             $messages[]=['id'=>(int)$p->post_id,'author'=>(string)$p->username,'time'=>(int)$p->post_date,
                 'text'=>$text,'url'=>$this->buildLink('posts',$p)];

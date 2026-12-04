@@ -26,4 +26,12 @@ check(array_column($a['events'],'observedAt')===[100,100,100],'initial event obs
 check(array_column($b['events'],'observedAt')===[100,100],'preserve first observation and remove corrected events');
 $c=M::annotateEvents($s,$b,300);check(array_column($c['events'],'observedAt')===[100,100,300],'reappearing event uses new observation time');
 check(array_keys(M::players($s))===[2,4,3,1],'votable players exclude unused bench');
+$plain=fn($m)=>M::plainText(M::safeMessage($m));
+check($plain('[USER=55]@Dave[/USER] get in [B]YES[/B]')==='@Dave get in YES','mention and bold become plain text');
+check($plain('[URL unfurl="true"]https://example.com/a[/URL]')==='https://example.com/a','XF 2.3 unfurl link keeps URL');
+check($plain("[URL='https://example.com']the goal[/URL]")==='the goal (https://example.com)','labelled link keeps its target');
+check($plain('[URL=https://example.com]https://example.com[/URL]')==='https://example.com','label equal to target not repeated');
+check($plain('[COLOR=rgb(26, 188, 156)]green[/COLOR] [SIZE=5]big[/SIZE] [LIST][*]one[/LIST]')==='green big one','formatting tags dropped');
+check($plain('[QUOTE="Bob, post: 1, member: 2"]1-0![/QUOTE]'."\n".'[I]agreed[/I]')==="[content hidden in live view]\nagreed",'quote still hidden before stripping');
+check($plain('Score was [1-0] at HT, [sic]')==='Score was [1-0] at HT, [sic]','ordinary brackets untouched');
 echo "$n checks passed\n";
