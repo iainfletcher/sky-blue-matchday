@@ -36,12 +36,6 @@
 .sbt-team-tabs button { flex:1; min-width:0; padding:9px 6px; border:0; border-radius:4px; background:transparent; color:inherit; font:inherit; font-weight:600; cursor:pointer; overflow-wrap:anywhere; }
 .sbt-team-tabs button[aria-pressed=true] { background:var(--sbt-blue); color:var(--sbt-ink); }
 .sbt-team-tabs button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
-.sbt-report-table { overflow-x:auto; }
-.sbt-report-table table { border-collapse:collapse; width:100%; }
-.sbt-report-table th,.sbt-report-table td { padding:10px; border-bottom:1px solid var(--sbt-line); text-align:left; }
-.sbt-report-table td:nth-child(n+2),.sbt-report-table th:nth-child(n+2) { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.sbt-report-filters { display:flex; flex-wrap:wrap; gap:8px; padding:12px; align-items:center; }
-.sbt-report-filters a[aria-current=page] { font-weight:bold; text-decoration:underline; }
 .sbt-event { display:grid; grid-template-columns:45px 1fr; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); font-size:13px; }
 .sbt-event strong { display:block; }
 .sbt-stat { padding:7px 0; }
@@ -60,14 +54,9 @@
 @media(max-width:750px) { .sbt-layout { grid-template-columns:1fr; } .sbt-messages { height:340px; } .sbt-details { max-height:520px; } .sbt-controls { gap:8px; } }
 
 .sbt-post.sbt-marker { border-left:3px solid var(--sbt-blue); background:rgba(118,197,237,.12); }
-.sbt-rating { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); }
-.sbt-rating > div { flex:1; min-width:130px; }
-.sbt-rating select { width:auto; }
-.sbt-controls [hidden],.sbt-compose[hidden] { display:none!important; }
+.sbt-controls [hidden],.sbt-compose[hidden],.sbt-ratings-link[hidden] { display:none!important; }
+.sbt-ratings-link { margin:0; padding:10px 12px; border-top:1px solid var(--sbt-line); }
 .sbt-controls input[type=range] { max-width:100%; }
-.sbt-motm { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
-.sbt-ballot { display:grid; gap:8px; padding-top:12px; }
-.sbt-ballot button { justify-self:start; }
 </style><header>SKY BLUE MATCHDAY · CONCEPT DEMO</header><main class="shell"><div class="demo-banner">Fictional match snapshot. No live data or forum connection. Try 0, 30 or 90 seconds delay to see the score, chat and line-up change.</div><h1>Matchday centre</h1><button class="button" type="button" id="sbt-demo-final">Preview full-time</button>
 
 
@@ -84,10 +73,11 @@
     <section class="block-container sbt-panel" aria-label="Match information">
       <div class="sbt-score" data-role="score">Waiting for delayed match data…</div>
       <div class="sbt-tabs" role="group" aria-label="Match information tabs">
-        <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button><button type="button" data-tab="players" aria-pressed="false">Players</button><button type="button" data-tab="ratings" aria-pressed="false">Ratings</button>
+        <button type="button" data-tab="lineups" aria-pressed="true">Line-ups</button><button type="button" data-tab="events" aria-pressed="false">Events</button><button type="button" data-tab="stats" aria-pressed="false">Stats</button><button type="button" data-tab="players" aria-pressed="false">Players</button>
       </div>
       <div data-role="details" class="sbt-details">Data appears here when available.</div>
-      <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking. <a href="#demo-report">Player ratings report (example)</a></div>
+      <div class="sbt-muted sbt-credit">Data: API-Football · inferred line-up positions, not player tracking.</div>
+      <p class="sbt-ratings-link" data-role="ratings-link" hidden><a class="button" href="#">Rate the players</a> <span class="sbt-muted">in the forum's Player Ratings thread</span></p>
     </section>
     <section class="block-container sbt-panel sbt-chat" aria-label="Match discussion">
       <div class="sbt-chat-head"><strong>Live discussion</strong><span class="sbt-muted" data-role="status" role="status">Connecting…</span></div>
@@ -105,9 +95,7 @@
     </section>
   </div>
 </div>
-<section id="demo-report" class="sbt-md block-container" style="margin-top:16px;padding:12px">
-<h2>Community player ratings — example</h2><p>Illustrative historical ratings. Average match rating gives each game equal weight.</p>
-<div class="sbt-report-table"><table><thead><tr><th>Player</th><th>Avg match / 10</th><th>Matches rated</th><th>Ratings</th><th>Vote-weighted / 10</th><th>Stats rating</th><th>Forum − stats</th><th>Stats games</th><th>G</th><th>A</th></tr></thead><tbody><tr><td>Thomas-Asante</td><td>7.84</td><td>13</td><td>301</td><td>7.96</td><td>7.41</td><td>+0.43</td><td>13 of 13</td><td>6</td><td>2</td></tr><tr><td>Sakamoto</td><td>7.51</td><td>13</td><td>276</td><td>7.58</td><td>7.22</td><td>+0.29</td><td>13 of 13</td><td>3</td><td>4</td></tr><tr><td>Rushworth</td><td>7.12</td><td>13</td><td>254</td><td>7.20</td><td>6.94</td><td>+0.18</td><td>13 of 13</td><td>0</td><td>0</td></tr></tbody></table></div></section> </main><script>(function () {
+ </main><script>(function () {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const minute = (m, e) => m == null ? '' : `${m}${e ? '+' + e : ''}′`;
@@ -136,10 +124,10 @@
     const get = r => root.querySelector(`[data-role="${r}"]`);
     const delay = get('delay'), pause = get('pause'), score = get('score'), details = get('details'), messages = get('messages'), status = get('status');
     try { const saved = localStorage.getItem(prefs); if ([...delay.options].some(o=>o.value===saved)) delay.value=saved; } catch(e) {}
-    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, ratings=null, draft=null, dataEnabled=true, playerSort={key:'rating',dir:-1};
+    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, playerSort={key:'rating',dir:-1};
     const replayToggle=get('replay-toggle'), replayRange=get('replay-range'), replayControls=get('replay-controls'), replayLabel=get('replay-label');
-    const composer=root.querySelector('form.sbt-compose');
-    function blank() { ratings=null; draft=null; state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
+    const composer=root.querySelector('form.sbt-compose'), ratingsLink=get('ratings-link');
+    function blank() { if(ratingsLink)ratingsLink.hidden=true; state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
     function renderMatch() {
       if(!state) return;
       const {home,away}=state.teams;
@@ -157,7 +145,6 @@
         });
         details.append(teams);
       };
-      const statsById=new Map(Object.values(state.players||{}).flat().map(p=>[p.id,p]));
       if(tab==='players') {
         teamTabs('Team player stats');
         const list=(state.players||{})[String(selectedTeam)]||[];
@@ -171,7 +158,6 @@
           playerCols.forEach(([field,,,fmt])=>{const td=el('td','',fmt?fmt(p):show(p[field]));if(field==='rating'&&p.rating!=null)td.className='sbt-prating';tr.append(td);});body.append(tr);});
         const thead=el('thead');thead.append(head);table.append(thead,body);wrap.append(table);details.append(wrap);
         details.append(el('p','sbt-muted','Rtg is API-Football\'s own rating and changes during the match. ↑ came off the bench. — means no data. Tap a column to sort; hover or long-press a heading for its meaning.'));
-      } else if(tab==='ratings') { renderRatings(statsById);
       } else if(tab==='events') {
         if(!state.events.length) details.append(el('p','sbt-muted','No match events available.'));
         [...state.events].reverse().forEach(e=>{const item=el('div','sbt-event'), info=el('div'); info.append(el('strong','',`${e.type==='subst'?'Substitution':e.detail || e.type} · ${e.team}`),el('div','',e.type==='subst'?`${e.other || '?'} on · ${e.player || '?'} off`:[e.player,e.other].filter(Boolean).join(' · '))); item.append(el('strong','',minute(e.minute,e.extra)),info); details.append(item);});
@@ -197,80 +183,6 @@
     }
     // Ratings live in the forum's Player Ratings thread (docs/RATINGS_PLAN.md). The centre reads the ballots
     // the add-on parsed from it, and posts yours there as an ordinary reply in the bot's own layout.
-    // No provider snapshot: ratings come from the forum, not the data provider, so they still work (chat-only mode too).
-    function renderNoData() {
-      if(tab==='ratings'&&ratings&&ratings.status!=='off'){details.replaceChildren();renderRatings(new Map());}
-      else details.textContent=dataEnabled===false?'Live discussion is available without a football data subscription.':'No eligible provider snapshot yet.';
-    }
-    function renderRatings(statsById) {
-      const r=ratings;
-      if(replay || !r || r.status==='off'){details.append(el('p','sbt-muted','Community ratings open after full-time and the maximum broadcast delay.'));return;}
-      if(r.status==='waiting'){details.append(el('p','sbt-muted','Waiting for the Player Ratings thread. It is usually posted a few minutes after full-time.'));return;}
-      const link=(text,url)=>{const a=el('a','',text);a.href=url;return a;};
-      if(r.status==='unrecognised'){const p=el('p','sbt-muted','The Player Ratings thread is not in the usual format, so the centre can\'t read it. ');p.append(link('Rate in the thread',r.threadUrl));details.append(p);return;}
-      if(!draft || draft.thread!==r.threadId){draft={thread:r.threadId,scores:{},motm:null,comment:''};
-        // Start from the ballot you already posted, so posting again only changes what you change.
-        for(const p of r.players){if(p.mine!=null)draft.scores[p.key]=p.mine;if(p.myMotm)draft.motm=p.key;}}
-      const head=el('p','sbt-muted',plural(r.ballots,'ballot')+' counted from the ');head.append(link('Player Ratings thread',r.threadUrl),'. A member\'s latest score for each player counts; whole numbers only.');
-      details.append(head);
-      const rated=r.players.some(p=>p.mine!=null);
-      for(const p of r.players){
-        const row=el('div','sbt-rating'),info=el('div');
-        info.append(el('strong','',p.name+(p.sub&&p.on?` (on ${p.on})`:'')),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+plural(p.count,'rating')+(p.mine!=null?` · you: ${p.mine}`:'')));
-        if(p.motm)info.append(el('div','sbt-muted',plural(p.motm,'MOTM vote')+(p.myMotm?' (incl. yours)':'')));
-        const ps=p.pid!=null?statsById.get(p.pid):null;
-        if(ps){const bits=ps.minutes!=null?[`${ps.minutes}′`]:[];if(ps.goals)bits.push(plural(ps.goals,'goal'));if(ps.assists)bits.push(plural(ps.assists,'assist'));
-          // A nudge, not blind voting: the provider rating is held back here until you rate, but it is visible in the Players tab.
-          if(ps.rating!=null)bits.push(r.canPost&&!rated?'stats rating shown after you rate':'Stats rating '+ps.rating.toFixed(1));
-          if(bits.length)info.append(el('div','sbt-muted sbt-rating-stats',bits.join(' · ')));}
-        row.append(info);
-        if(r.canPost){
-          const select=el('select','input');select.setAttribute('aria-label','Rating for '+p.name);
-          const none=el('option','','–');none.value='';select.append(none);
-          for(let i=1;i<=10;i++){const o=el('option','',String(i));o.value=i;select.append(o);}
-          select.value=draft.scores[p.key]==null?'':String(draft.scores[p.key]);
-          select.addEventListener('change',()=>{if(select.value)draft.scores[p.key]=Number(select.value);else delete draft.scores[p.key];});
-          const motm=el('label','sbt-motm'),radio=el('input');radio.type='radio';radio.name='sbt-motm-'+r.threadId;radio.checked=draft.motm===p.key;
-          radio.addEventListener('change',()=>{if(radio.checked)draft.motm=p.key;});motm.append(radio,' MOTM');
-          row.append(select,motm);
-        }
-        details.append(row);
-      }
-      if(!r.canPost){const p=el('p','sbt-muted','');p.append(link('Open the Player Ratings thread',r.threadUrl),' to read or post ratings.');details.append(p);return;}
-      const box=el('div','sbt-ballot'),comment=el('textarea','input');comment.rows=2;comment.maxLength=1000;comment.placeholder='Comment (optional)';comment.value=draft.comment;comment.setAttribute('aria-label','Comment with your ratings');
-      comment.addEventListener('input',()=>{draft.comment=comment.value;});
-      const send=el('button','button button--primary',rated?'Post updated ratings':'Post my ratings');send.type='button';
-      const note=el('div','sbt-muted');note.setAttribute('aria-live','polite');
-      if(r.myPostUrl){note.append('Your ballot is ');note.append(link('this post',r.myPostUrl));note.append('. Posting again adds a new reply, and its scores replace the old ones.');}
-      else note.textContent='Posts a reply to the Player Ratings thread under your name. Skip players you didn\'t see.';
-      send.addEventListener('click',()=>postBallot(send,note));
-      box.append(comment,send,note);details.append(box);
-    }
-    function ballotText(players,d) {
-      const start=[],subs=[];
-      for(const p of players){const n=d.scores[p.key];if(!Number.isInteger(n)||n<1||n>10)continue;const line=`${p.name}${p.sub&&p.on?` (on ${p.on})`:''}: ${n}/10`;(p.sub?subs:start).push(line);}
-      const parts=[];if(start.length)parts.push('Starting XI\n'+start.join('\n'));if(subs.length)parts.push('Subs\n'+subs.join('\n'));
-      const m=players.find(p=>p.key===d.motm);if(m)parts.push('Man of the match: '+m.name);
-      const c=d.comment.replace(/\[/g,'(').replace(/\]/g,')').trim();if(c)parts.push(c);   // no BB code smuggled in (mirrors Ballot::format)
-      return parts.join('\n\n');
-    }
-    async function postBallot(button,note) {
-      const r=ratings;if(replay||!r||!r.canPost||!draft)return;
-      const text=ballotText(r.players,draft);
-      if(!Object.keys(draft.scores).length&&!draft.motm){note.textContent='Rate at least one player or pick a man of the match.';return;}
-      button.disabled=true;note.textContent='Posting…';
-      try{
-        if(demoProvider){await demoProvider.post(text,draft);draft=null;note.textContent='Posted (demo).';restart(false);return;}
-        const fd=new FormData();fd.set('message',text);fd.set('_xfResponseType','json');fd.set('_xfToken',csrf());
-        const res=await fetch(r.replyUrl,{method:'POST',body:fd,credentials:'same-origin',redirect:'manual',headers:xhrHeaders,cache:'no-store'});
-        if(res.type==='opaqueredirect'){note.textContent='Submission redirected; check the thread before retrying.';return;}
-        const json=await res.json();
-        if(res.ok&&(json.status==='ok'||json.redirect)&&!json.errors){draft=null;note.textContent='Posted to the Player Ratings thread.';if(!paused)restart(false);}
-        else note.textContent='Not posted: '+((json.errors&&Object.values(json.errors).join(' '))||'the forum refused it')+'. You can post in the thread instead.';
-      }catch(e){note.textContent='Post status unknown. Check the thread before retrying.';}
-      finally{button.disabled=false;}
-    }
-
     function mergeEvents(data) {
       const posts=data.posts.filter(p=>p.time<=data.cutoff);
       const floor=posts.length>=40?posts[0].time:0;
@@ -298,7 +210,7 @@
         let data;
         if(demoProvider) data=await demoProvider(requested,replay);
         else {
-          const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,ratings:tab==='ratings'?1:0,_xfResponseType:'json',_xfToken:csrf()}),{credentials:'same-origin',cache:'no-store',headers:xhrHeaders,signal:abort.signal});
+          const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,_xfResponseType:'json',_xfToken:csrf()}),{credentials:'same-origin',cache:'no-store',headers:xhrHeaders,signal:abort.signal});
           // 403/404: the centre was switched off or this thread no longer qualifies. Stop instead of polling for ever.
           if(res.status===403||res.status===404){if(epoch===generation){stopped=true;status.textContent='Match centre closed · open the normal thread';}return;}
           // 400 here is almost always an expired security token (e.g. after a long sleep); only a reload fixes it.
@@ -309,13 +221,11 @@
         if(epoch!==generation || paused || !data || Number(data.delay)!==requested || Number(data.threadId)!==Number(root.dataset.thread)) return;
         if(lastFixture!==null && lastFixture!==data.fixtureId) blank();lastFixture=data.fixtureId;
         updateReplay(data);
-        const ratingsChanged=JSON.stringify(ratings)!==JSON.stringify(data.ratings??null);
-        ratings=data.ratings??null;
-        // Don't redraw the ballot under someone who is choosing a score or typing a comment.
-        const busy=tab==='ratings'&&details.contains(document.activeElement)&&['SELECT','TEXTAREA','INPUT'].includes(document.activeElement.tagName);
-        if(data.snapshot && data.snapshot.observedAt<=data.cutoff) {
-          if(lastSnapshot!==data.snapshot.observedAt || (tab==='ratings'&&ratingsChanged&&!busy)){state=data.snapshot.state;lastSnapshot=data.snapshot.observedAt;renderMatch();} }
-        else {state=null;lastSnapshot=null;score.textContent=data.dataEnabled===false?'Chat-only mode':'Waiting for delayed match data…';dataEnabled=data.dataEnabled;if(ratingsChanged&&!busy||tab!=='ratings')renderNoData();}
+        if(data.snapshot && data.snapshot.observedAt<=data.cutoff) { if(lastSnapshot!==data.snapshot.observedAt){state=data.snapshot.state;lastSnapshot=data.snapshot.observedAt;renderMatch();} }
+        else {state=null;lastSnapshot=null;score.textContent=data.dataEnabled===false?'Chat-only mode':'Waiting for delayed match data…';details.textContent=data.dataEnabled===false?'Live discussion is available without a football data subscription.':'No eligible provider snapshot yet.';}
+        // After full-time at your delay, a link to the forum's Player Ratings thread (the Sky Blue Player Ratings add-on works there).
+        const over=!data.snapshot||['FT','AET','PEN'].includes(data.snapshot.state.status);
+        if(ratingsLink){ratingsLink.hidden=!(data.ratingsUrl&&!replay&&over);if(!ratingsLink.hidden)ratingsLink.querySelector('a').href=data.ratingsUrl;}
         renderPosts(mergeEvents(data));
         const age=data.snapshot?Math.max(0,data.cutoff-data.snapshot.observedAt):null;
         status.textContent=(replay?'Replay · ': '')+(requested?`${requested}s delayed`:'Live')+(age!==null&&age>180?' · match data may be stale':'')+' · '+clock(data.cutoff);
@@ -330,7 +240,7 @@
     delay.addEventListener('change',()=>{replay=0;try{localStorage.setItem(prefs,delay.value);}catch(e){};status.textContent='Resynchronising…';restart(true);});
     pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(paused));status.textContent=paused?'Paused':'Reconnecting…';restart(false);});
     document.addEventListener('visibilitychange',()=>restart(false));
-    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(state)renderMatch();else renderNoData();if(tab==='ratings'&&!paused&&!replay)restart(false);}));
+    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();}));
     const form=root.querySelector('form.sbt-compose');
     if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]'),field=form.querySelector('textarea'),reply=get('reply-status');if(replay||button.disabled||!field.value.trim())return;button.disabled=true;reply.textContent='Sending…';
       try{if(demoProvider){reply.textContent='Demo only — no post sent.';return;}const res=await xfPost(form);
@@ -347,7 +257,7 @@
 
 const now = Math.floor(Date.now()/1000);
 // Line-ups: the real XIs from Coventry City 2-0 Ipswich Town, 1 Dec 2026. Goals (Thomas-Asante 42', 88') and Fatawu's 57' booking are real;
-// the 86' substitution, chat posts, stats and ratings are invented for the demo.
+// the 86' substitution, chat posts and stats are invented for the demo.
 const names=['Rushworth','Mfuni','Pinnock','Thomas','Van Ewijk','Torp','Rudoni','Grimes','Gboho','Thomas-Asante','Sakamoto'];
 const grids=['1:1','2:1','2:2','2:3','2:4','3:1','3:2','3:3','4:1','4:2','4:3'];
 const nums=[19,12,2,4,27,29,5,6,34,23,7];
@@ -376,21 +286,8 @@ function makeState(stage){const active=stage>=1?[...original.filter(p=>p.name!==
 const snapshots=[{observedAt:now-190,state:makeState(0)},{observedAt:now-60,state:makeState(1)},{observedAt:now-10,state:makeState(2)}];
 const posts=[['SkyBlue87','One more and this is done.',200],['HighfieldRoad','Ipswich have offered nothing going forward.',150],['CovFan81','Good sub that. Need some fresh legs.',59],['SkyBlue87','What a ball that is.',45],['HighfieldRoad','GOOOOOOOAL!',9],['CovFan81','BTA again! Get in!',4]].map(([author,text,age],i)=>({id:i+1,author,text,time:now-age}));
 let finished=false;
-// The ratings payload as the add-on builds it from the forum's Player Ratings thread: the bot's names, other members'
-// ballots (invented scores), and pid linking each name to the provider's player for the stats line.
-const botXI=['Carl Rushworth','Stephen Mfuni','Ethan Pinnock','Bobby Thomas','Milan van Ewijk','Victor Torp','Jack Rudoni','Matt Grimes','Yann Gboho','Brandon Thomas-Asante','Tatsuhiro Sakamoto'];
-const botPlayers=[...botXI.map((name,i)=>({key:name,name,sub:false,on:null,pid:i+1})),{key:'Ellis Simms',name:'Ellis Simms',sub:true,on:"86'",pid:12}];
-const others={'Carl Rushworth':[7,7,6,8,7],'Stephen Mfuni':[6,7,6,6,7],'Ethan Pinnock':[8,7,8,7,8],'Bobby Thomas':[8,8,7,8,7],'Milan van Ewijk':[7,6,7,7,7],'Victor Torp':[7,7,8,7,6],'Jack Rudoni':[7,8,7,7,7],'Matt Grimes':[8,8,8,7,9],'Yann Gboho':[6,6,5,7,6],'Brandon Thomas-Asante':[9,9,10,9,8],'Tatsuhiro Sakamoto':[7,6,7,7,7],'Ellis Simms':[6,7]};
-const otherMotm={'Brandon Thomas-Asante':4,'Matt Grimes':1};
-let myBallot=null;
-function demoRatings(){
-  const players=botPlayers.map(p=>{const v=[...(others[p.key]||[])],mine=myBallot&&myBallot.scores[p.key]!=null?myBallot.scores[p.key]:null;if(mine!=null)v.push(mine);
-    const myMotm=!!myBallot&&myBallot.motm===p.key;return {...p,average:v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null,count:v.length,mine,motm:(otherMotm[p.key]||0)+(myMotm?1:0),myMotm};});
-  return {status:'open',threadId:7,players,ballots:5+(myBallot?1:0),canPost:true,replyUrl:'#',threadUrl:'#demo-thread',myPostUrl:myBallot?'#demo-post':null};
-}
 const finishedState={...makeState(2),status:'FT',minute:90,players:makePlayers(2,90),events:[goal1,card,...events].map(e=>({...e,observedAt:now-180}))};
 document.querySelector('#sbt-demo-final').addEventListener('click',e=>{finished=!finished;e.target.textContent=finished?'Preview live match':'Preview full-time';document.querySelector('[data-role=delay]').dispatchEvent(new Event('change'));});
-const demoFeed=async (delay,replay)=>{const cutoff=replay?Math.min(replay,now-delay):now-delay;return {threadId:42,fixtureId:123,delay,cutoff,snapshot:finished&&cutoff>=now-180?{observedAt:now-180,state:finishedState}:[...snapshots].reverse().find(s=>s.observedAt<=cutoff)||null,posts:posts.filter(p=>p.time<=cutoff),dataEnabled:true,replay:replay?cutoff:0,replayStart:now-220,replayEnd:now-delay,ratings:finished&&!replay?demoRatings():{status:'waiting'}};};
-demoFeed.post=async(text,draft)=>{myBallot={scores:{...draft.scores},motm:draft.motm};console.log('Demo ballot (would be posted to the thread):\n'+text);};
+const demoFeed=async (delay,replay)=>{const cutoff=replay?Math.min(replay,now-delay):now-delay;return {threadId:42,fixtureId:123,delay,cutoff,snapshot:finished&&cutoff>=now-180?{observedAt:now-180,state:finishedState}:[...snapshots].reverse().find(s=>s.observedAt<=cutoff)||null,posts:posts.filter(p=>p.time<=cutoff),dataEnabled:true,replay:replay?cutoff:0,replayStart:now-220,replayEnd:now-delay,ratingsUrl:finished&&!replay?'demo-ratings.html':null};};
 window.SbtMatchday.mount(document.querySelector('[data-sbt-matchday="demo"]'),demoFeed);
 </script></html>

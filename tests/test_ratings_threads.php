@@ -1,46 +1,20 @@
 <?php
-// RatingsThreads and RatingsReport::build against a real SQL engine (SQLite in memory), with the forum's
-// own tables reduced to the columns used. MySQL-only syntax is translated by the adapter below, so the
-// queries the add-on runs in production are the ones tested here.
-foreach (['Ballot','RatingsLink','RatingsThreads','RatingsReport'] as $c) require __DIR__."/../upload/src/addons/Sbt/Matchday/Service/$c.php";
-use Sbt\Matchday\Service\{Ballot,RatingsThreads,RatingsReport};
+// Sky Blue Player Ratings: Threads and Report::build against a real SQL engine (SQLite in memory),
+// so the queries the add-on runs in production are the ones tested.
+require __DIR__.'/lib/litedb.php';
+foreach (['Ballot','Threads','Report'] as $c) require __DIR__."/../upload/src/addons/Sbt/Ratings/Service/$c.php";
+use Sbt\Ratings\Service\{Ballot,Threads,Report};
 $n=0;
 function check($a,$b,$label){global $n;if($a!==$b)throw new RuntimeException($label.': '.var_export($a,true));$n++;echo "PASS $label\n";}
 
-final class LiteDb
-{
-    public PDO $pdo; public array $log = [];
-    public function __construct() { $this->pdo = new PDO('sqlite::memory:'); $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); }
-    private function run(string $sql, $args): PDOStatement
-    {
-        // MySQL upserts -> SQLite (the add-on's tables each have one primary key, which is the conflict target).
-        $sql = preg_replace_callback('/ON DUPLICATE KEY UPDATE (.+)$/s', fn($m) => 'ON CONFLICT DO UPDATE SET '.preg_replace('/VALUES\((\w+)\)/', 'excluded.$1', $m[1]), $sql);
-        $this->log[] = $sql;
-        $st = $this->pdo->prepare($sql); $st->execute(is_array($args) ? array_values($args) : ($args === null ? [] : [$args])); return $st;
-    }
-    public function fetchAll($sql, $args = []) { return $this->run($sql, $args)->fetchAll(PDO::FETCH_ASSOC); }
-    public function fetchRow($sql, $args = []) { return $this->run($sql, $args)->fetch(PDO::FETCH_ASSOC) ?: false; }
-    public function fetchOne($sql, $args = []) { return $this->run($sql, $args)->fetchColumn(); }
-    public function query($sql, $args = []) { return $this->run($sql, $args); }
-    public function beginTransaction() { $this->pdo->beginTransaction(); }
-    public function commit() { $this->pdo->commit(); }
-    public function rollback() { $this->pdo->rollBack(); }
-}
-
-$db = new LiteDb();
-// The add-on's tables, as in Setup.php (types simplified for SQLite).
-foreach (['CREATE TABLE xf_sbt_rating_thread (ratings_thread_id INTEGER PRIMARY KEY,match_thread_id INT NULL,posted_at INT NOT NULL,players TEXT NULL,fixture_id INT NOT NULL DEFAULT 0,pids TEXT NULL,synced_at INT NOT NULL DEFAULT 0,ballots INT NOT NULL DEFAULT 0)',
-          'CREATE TABLE xf_sbt_rating_search (match_thread_id INTEGER PRIMARY KEY,checked_at INT NOT NULL)',
-          'CREATE TABLE xf_sbt_ballot_score (ratings_thread_id INT,user_id INT,player_key TEXT,rating INT,post_id INT,PRIMARY KEY (ratings_thread_id,user_id,player_key))',
-          'CREATE TABLE xf_sbt_ballot_motm (ratings_thread_id INT,user_id INT,player_key TEXT,post_id INT,PRIMARY KEY (ratings_thread_id,user_id))',
-          'CREATE TABLE xf_sbt_match_player_stat (fixture_id INT,player_id INT,rating TEXT NULL,goals INT NULL,assists INT NULL)',
-          // XenForo's, reduced.
-          'CREATE TABLE xf_thread (thread_id INTEGER PRIMARY KEY,node_id INT,prefix_id INT,title TEXT,post_date INT,discussion_state TEXT,first_post_id INT,last_post_date INT)',
-          'CREATE TABLE xf_post (post_id INTEGER PRIMARY KEY,thread_id INT,user_id INT,message TEXT,message_state TEXT,post_date INT)',
-          'CREATE TABLE xf_user (user_id INTEGER PRIMARY KEY)'] as $sql) $db->pdo->exec($sql);
+$db = new LiteDb(); forumTables($db);
+// The add-on's tables, as in Ratings/Setup.php (types simplified for SQLite).
+foreach (['CREATE TABLE xf_sbt_ratings_thread (thread_id INTEGER PRIMARY KEY,players TEXT NULL,synced_at INT NOT NULL DEFAULT 0,ballots INT NOT NULL DEFAULT 0)',
+          'CREATE TABLE xf_sbt_ratings_score (thread_id INT,user_id INT,player_key TEXT,rating INT,post_id INT,PRIMARY KEY (thread_id,user_id,player_key))',
+          'CREATE TABLE xf_sbt_ratings_motm (thread_id INT,user_id INT,player_key TEXT,post_id INT,PRIMARY KEY (thread_id,user_id))'] as $sql) $db->pdo->exec($sql);
 
 $fx = json_decode(file_get_contents(__DIR__.'/fixtures/ratings_ipswich.json'), true);
-$t0 = strtotime('2026-12-01 19:00 UTC'); $ft = $t0 + 7200;
+$ft = strtotime('2026-12-01 21:00 UTC');
 $postId = 1000;
 function thread($id, $prefix, $title, $date, $first = '') { global $db, $postId;
     $db->query('INSERT INTO xf_thread VALUES (?,?,?,?,?,?,?,?)', [$id, 7, $prefix, $title, $date, 'visible', ++$postId, $date]);
@@ -50,24 +24,18 @@ function post($thread, $user, $text, $time) { global $db, $postId;
     $db->query('INSERT INTO xf_post VALUES (?,?,?,?,?,?)', [++$postId, $thread, $user, $text, 'visible', $time]);
     $db->query('UPDATE xf_thread SET last_post_date=MAX(last_post_date,?) WHERE thread_id=?', [$time, $thread]); return $postId; }
 
-$matchTitle = 'Coventry City vs Ipswich Town (H) - Coventry Building Society Arena - Tue 1st December (8pm KO)';
-thread(500, 4, $matchTitle, $t0 - 86400);
-thread(501, 4, 'Leeds United vs Coventry City (A) - Elland Road - Sat 28th November (3pm KO)', $t0 - 4 * 86400);
-$aliases = ['Brandon Thomas-Asante'=>['BTA'], 'Gustavo Hamer'=>['Gus']];
-$svc = new RatingsThreads($db, $aliases);
-$match = ['thread_id'=>500, 'title'=>$matchTitle, 'post_date'=>$t0 - 86400, 'node_id'=>7];
-
-// --- finding the ratings thread
-check($svc->forMatch($match, 14, $ft), null, 'no ratings thread yet: nothing linked');
-$searches = count($db->log);
-check($svc->forMatch($match, 14, $ft + 30), null, 'searched again within a minute: no query to xf_thread');
-check(count(array_filter(array_slice($db->log, $searches), fn($s) => str_contains($s, 'FROM xf_thread'))), 0, 'throttle holds');
+$svc = new Threads($db, ['Brandon Thomas-Asante'=>['BTA'], 'Gustavo Hamer'=>['Gus']]);
 thread(600, 14, 'Coventry City 2-0 Ipswich Town - Tue 1st December', $ft + 480, $fx['template']);
-thread(601, 14, 'Leeds United 1-1 Coventry City - Sat 28th November', $t0 - 3 * 86400, $fx['template']);
-$row = $svc->forMatch($match, 14, $ft + 600);
-check((int)$row['ratings_thread_id'], 600, 'found and linked after the throttle: same teams and date, not the Leeds thread');
-check(count(RatingsThreads::players($row)), 15, 'player list read from the bot\'s first post');
-check($svc->forMatch($match, 0, $ft + 600), null, 'prefix unset: off');
+thread(601, 14, 'Leeds United 1-1 Coventry City - Sat 28th November', $ft - 3 * 86400, $fx['template']);
+thread(602, 14, 'A ratings thread someone typed by hand', $ft, "Rudoni: /10\nThomas: /10");
+
+// --- registering
+$row = $svc->get(600);
+check(count(Threads::players($row)), 15, 'player list read from the bot\'s first post');
+check(Threads::players($svc->get(602)), null, 'not the bot\'s format: no player list (the panel says so)');
+$db->query('UPDATE xf_post SET message=? WHERE post_id=(SELECT first_post_id FROM xf_thread WHERE thread_id=602)', [$fx['template']]);
+check(count(Threads::players($svc->get(602))), 15, 'an unrecognised opening post is re-read, so fixing it fixes the panel');
+check($svc->get(999), null, 'no such thread: nothing registered');
 
 // --- ballots
 $p1 = post(600, 21, "Carl Rushworth: 7/10\nBTA: 9/10\nMan of the match: BTA", $ft + 700);
@@ -95,31 +63,34 @@ check([$by['Carl Rushworth']['average'], $by['Carl Rushworth']['count'], $by['Ca
 check([$by['Brandon Thomas-Asante']['motm'], $by['Ethan Pinnock']['count']], [0, 0], 'MOTM removed by the edit stays removed; deleted member\'s scores gone');
 check($svc->summary($row, 21)['myPostId'], $fix, 'your ballot now points at the latest post');
 
-// A ballot posted from the centre is the same as a typed one.
-$players = RatingsThreads::players($row);
+// A ballot posted from the panel is the same as a typed one.
+$players = Threads::players($row);
 post(600, 25, Ballot::format($players, ['Jack Rudoni'=>9, 'Gustavo Hamer'=>6], 'Jack Rudoni', 'Grand'), $ft + 950);
 $row = $svc->sync($row, $ft + 1000);
 $by = array_column($svc->summary($row, 25)['players'], null, 'key');
-check([$by['Jack Rudoni']['mine'], $by['Gustavo Hamer']['mine'], $by['Jack Rudoni']['myMotm']], [9, 6, true], 'centre-formatted ballot read back');
+check([$by['Jack Rudoni']['mine'], $by['Gustavo Hamer']['mine'], $by['Jack Rudoni']['myMotm']], [9, 6, true], 'panel-formatted ballot read back');
 
-// --- catch-up: the cron registers threads nobody opened, linked back to their match thread, and re-reads changed ones
-$db->query('DELETE FROM xf_sbt_rating_thread WHERE ratings_thread_id=601');
-post(601, 30, 'Carl Rushworth: 5/10', $t0 - 3 * 86400 + 100);
-check($svc->catchUp(7, 14, 4, $ft + 2000, 10) >= 1, true, 'catch-up did work');
-$leeds = $db->fetchRow('SELECT * FROM xf_sbt_rating_thread WHERE ratings_thread_id=601');
-check([(int)$leeds['match_thread_id'], (int)$leeds['ballots']], [501, 1], 'unseen ratings thread registered, reverse-linked and read');
-$before = count($db->log); $svc->catchUp(7, 14, 4, $ft + 2001, 10);
-check(count(array_filter(array_slice($db->log, $before), fn($s) => str_contains($s, 'DELETE FROM xf_sbt_ballot_score'))), 0, 'nothing changed: nothing re-read');
+// --- catch-up: the cron registers threads nobody opened, and re-reads changed ones
+post(601, 30, 'Carl Rushworth: 5/10', $ft - 3 * 86400 + 100);
+check($svc->catchUp(7, 14, $ft + 2000, 10) >= 1, true, 'catch-up did work');
+check((int)$db->fetchOne('SELECT ballots FROM xf_sbt_ratings_thread WHERE thread_id=601'), 1, 'unseen ratings thread registered and read');
+$before = count($db->log); $svc->catchUp(7, 14, $ft + 2001, 10);
+check($db->count('DELETE FROM xf_sbt_ratings_score', $before), 0, 'nothing changed: nothing re-read');
+check($svc->catchUp(7, 0, $ft, 10), 0, 'prefix unset: off');
 
 // --- the season report from the same tables
-$db->query('INSERT INTO xf_sbt_match_player_stat VALUES (?,?,?,?,?)', [77, 9001, '7.1', 0, 0]);
-$db->query('UPDATE xf_sbt_rating_thread SET fixture_id=77,pids=? WHERE ratings_thread_id=600', [json_encode(['Carl Rushworth'=>9001])]);
-$rep = (new RatingsReport($db))->build([600, 601], 0);
+$rep = (new Report($db))->build([600, 601], 0);
 $r = array_column($rep['rows'], null, 'name');
 check([$r['Carl Rushworth']['matches'], $r['Carl Rushworth']['votes'], $r['Carl Rushworth']['average']], [2, 2, '6.50'], 'report: Rushworth over two matches (8 and 5)');
-check([$r['Carl Rushworth']['stats'], $r['Carl Rushworth']['gap'], $r['Carl Rushworth']['show']['coverage']], ['7.10', '+0.90', '1 of 2'], 'report: stats via fixture and name map, over the matching match only');
+check([$r['Carl Rushworth']['stats'], $r['Carl Rushworth']['show']['coverage']], [null, '0 of 2'], 'report without the match centre: no stats, shown as unknown');
 check($r['Jack Rudoni']['motm'], 1, 'report: MOTM column');
-check(array_column((new RatingsReport($db))->build([601], 0)['rows'], 'name'), ['Carl Rushworth'], 'report: only threads the viewer can see');
+$seen = [];
+$stats = function (array $t, array $players) use (&$seen) { $seen[] = [(int)$t['thread_id'], $t['title'], count($players)];
+    return (int)$t['thread_id'] === 600 ? ['Carl Rushworth'=>['minutes'=>90, 'rating'=>7.1, 'goals'=>0, 'assists'=>0]] : []; };
+$r = array_column((new Report($db))->build([600, 601], 0, $stats)['rows'], null, 'name');
+check([$r['Carl Rushworth']['stats'], $r['Carl Rushworth']['gap'], $r['Carl Rushworth']['show']['coverage']], ['7.10', '+0.90', '1 of 2'], 'report with stats from the match centre: over the matching match only');
+check($seen, [[600, 'Coventry City 2-0 Ipswich Town - Tue 1st December', 15], [601, 'Leeds United 1-1 Coventry City - Sat 28th November', 15]], 'the stats source gets each thread\'s title, date and player list');
+check(array_column((new Report($db))->build([601], 0)['rows'], 'name'), ['Carl Rushworth'], 'report: only threads the viewer can see');
 $db->query('DELETE FROM xf_user WHERE user_id=25');
-check(isset(array_column((new RatingsReport($db))->build([600], 0)['rows'], null, 'name')['Jack Rudoni']), false, 'report: deleted members\' ballots drop out');
+check(isset(array_column((new Report($db))->build([600], 0)['rows'], null, 'name')['Jack Rudoni']), false, 'report: deleted members\' ballots drop out');
 echo "$n ratings thread checks passed\n";

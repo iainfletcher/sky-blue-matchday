@@ -1,6 +1,6 @@
 # Plan: work alongside the forum's Player Ratings threads
 
-Branch `claude/ratings-thread-integration`. Status: **built (0.4.0 Alpha), not yet on staging.** The owner answered section 6 on 4 Dec 2026: latest counts; **no half marks**; partial ballots count; no closing time; nicknames yes; no private path. Sections 1–8 are the plan as written; **section 9 says where the build differs**, and wins where they disagree.
+Branch `claude/ratings-thread-integration`. Status: **built, then split into its own add-on (Sky Blue Player Ratings 0.1.0 Alpha), not yet on staging.** The owner answered section 6 on 4 Dec 2026: latest counts; **no half marks**; partial ballots count; no closing time; nicknames yes; no private path. Sections 1–8 are the plan as written; section 9 says where the build differed, and **section 10 is where things stand now**. Later sections win where they disagree.
 
 ## 1. What the forum already does (checked 4 Dec 2026, public pages only)
 
@@ -170,3 +170,26 @@ Differences from the plan:
 - **New options:** *Player Ratings prefix* (`sbtMatchRatingsPrefix`, default 14; 0 turns the integration off) and *Player nicknames* (`sbtMatchPlayerAliases`, seeded from real posts).
 
 Known gaps: a "Man of the match:" label followed on the next line by a comment that names a player could be read as an MOTM vote; one-line corrections ("Correction: Rushworth 8") aren't read, since a rating must start its line; the parser's success rate on real threads is measured on only two threads.
+
+## 10. Split into a separate add-on (owner's decision, 4 Dec 2026)
+
+The owner asked for ratings to be "a separate add-on entirely from the live match centre". Their choices, from four options each:
+1. **Where:** a panel at the top of each Player Ratings thread (not a separate page), plus the season report.
+2. **The centre:** no Ratings tab; after full-time a "Rate the players" link to the thread.
+3. **Provider stats:** optional, shown only when Sky Blue Matchday is installed and keeping them.
+4. **Code:** same repository, a second add-on with its own installer.
+
+What changed from section 9:
+- **Sky Blue Player Ratings (`Sbt/Ratings`)** holds `Service/Ballot.php` (unchanged rules), `Service/Threads.php` (registry, sync, summary, catch-up; no match linking, since it runs in the ratings thread itself), `Service/Report.php`, `Pub/Controller/Ratings.php` (`summary` JSON and `report`), `Cron/Cleanup.php`, the `thread_view` modification `sbt_ratings_panel`, and `js/sbt/ratings/ratings.js`. Tables `xf_sbt_ratings_thread`, `xf_sbt_ratings_score` and `xf_sbt_ratings_motm` (section 9's `xf_sbt_rating_*` / `xf_sbt_ballot_*` were never released). Options: enable (off on install), forum 7, prefix 14, nicknames.
+- **Sky Blue Matchday** keeps `Service/RatingsLink.php` (titles) and the new `Service/RatingsBridge.php`, which:
+  - finds the match's ratings thread for the link, cached in `xf_sbt_match_ratings_link` and searched at most once a minute;
+  - is the only door the ratings add-on uses into its data (`RatingsBridge::stats`). That maps the ratings thread to its match thread (by title), then to the fixture, then to kept provider stats by player name (`mapProvider`, unique matches only).
+
+  `xf_sbt_match_player_stat` gained `player_name` for this. Rows kept before 0.4.0 have no name, so they match nothing.
+- **Coupling is one-way and guarded.** The ratings add-on calls the bridge only if `\XF::isAddOnActive('Sbt/Matchday', 40010)` and the class exists, and any exception means "no stats". `tests/check_package.py` fails if anything else in `Sbt/Ratings` mentions `Sbt\Matchday`.
+- **Posting** goes to `threads/add-reply` as before. The panel then follows XenForo's redirect to the new post.
+- **Spoilers:** the centre's link is built without the title (the slug would carry the score). It appears only when the viewer's delayed feed is at full-time, and the ratings thread is at least 180s old.
+
+Why this might be wrong:
+- **The stats link is title matching twice over** (ratings thread to match thread to fixture). That's two places to fail closed, and both show "no stats" rather than wrong stats.
+- **The panel adds a JSON request** on every view of a ratings thread. A class extension on XenForo's thread controller could inline the data. But that hooks into code we don't own, which is the thing the separate add-on was meant to avoid.

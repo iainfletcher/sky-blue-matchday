@@ -1,3 +1,4 @@
 __pycache__/
 *.zip
 upload/src/addons/Sbt/Matchday/hashes.json
+upload/src/addons/Sbt/Ratings/hashes.json

@@ -23,7 +23,6 @@ with sync_playwright() as p:
     assert 'Walton' in page.locator('[data-role=details]').inner_text()
     cov.click()
     assert 'Rushworth' in page.locator('[data-role=details]').inner_text()
-    assert page.locator('#demo-report').get_by_role('table').count()==1
     # Players tab: provider per-player stats, sorted by rating, team toggle, sortable headings
     page.locator('[data-tab=players]').click()
     rows=page.locator('.sbt-ptable tbody tr')
@@ -66,29 +65,14 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 0')")
     page.locator('#sbt-demo-final').click()
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('Full-time')")
-    page.locator('[data-tab=ratings]').click()
-    page.wait_for_selector('.sbt-ballot')
-    details=page.locator('[data-role=details]')
-    assert '5 ballots counted from the Player Ratings thread' in details.inner_text()
-    rush=page.locator('.sbt-rating',has_text='Rushworth')
-    assert 'stats rating shown after you rate' in rush.inner_text()  # no anchoring before you rate
-    assert '7.0 / 10 · 5 ratings' in rush.inner_text()
-    assert '2 goals' in page.locator('.sbt-rating',has_text='Thomas-Asante').inner_text()
-    assert "Ellis Simms (on 86')" in details.inner_text()
-    page.locator('select[aria-label="Rating for Carl Rushworth"]').select_option('9')
-    page.locator('select[aria-label="Rating for Matt Grimes"]').select_option('8')
-    page.locator('.sbt-rating',has_text='Grimes').get_by_label('MOTM').check()
-    page.locator('.sbt-ballot textarea').fill('Solid [b]win[/b]')
-    page.wait_for_timeout(1200)  # a poll while drafting must not wipe the draft
-    assert page.locator('select[aria-label="Rating for Carl Rushworth"]').input_value()=='9'
-    with page.expect_console_message(lambda m:'Demo ballot' in m.text) as msg: page.get_by_role('button',name='Post my ratings').click()
-    assert msg.value.text.endswith("Starting XI\nCarl Rushworth: 9/10\nMatt Grimes: 8/10\n\nMan of the match: Matt Grimes\n\nSolid (b)win(/b)")
-    page.wait_for_function("document.querySelector('[data-role=details]').innerText.includes('6 ballots')")
-    assert 'Stats rating 7.1' in rush.inner_text() and 'you: 9' in rush.inner_text()
-    assert '7.3 / 10 · 6 ratings' in rush.inner_text()
-    assert page.get_by_role('button',name='Post updated ratings').is_visible()  # your ballot prefills the form
-    assert page.locator('select[aria-label="Rating for Carl Rushworth"]').input_value()=='9'
-    assert '2 MOTM votes (incl. yours)' in page.locator('.sbt-rating',has_text='Grimes').inner_text()
+    link=page.locator('[data-role=ratings-link]')
+    page.wait_for_function("!document.querySelector('[data-role=ratings-link]').hidden")
+    assert link.locator('a').get_attribute('href')=='demo-ratings.html'  # ratings live in the separate add-on, in the thread
+    assert page.locator('[data-tab=ratings]').count()==0
+    page.locator('#sbt-demo-final').click()
+    page.wait_for_function("document.querySelector('[data-role=ratings-link]').hidden")  # no link before full-time
+    page.locator('#sbt-demo-final').click()
+    page.wait_for_function("!document.querySelector('[data-role=ratings-link]').hidden")
     page.locator('[data-role=pause]').click()
     assert page.locator('[data-role=status]').inner_text()=='Paused'
     page.locator('[data-role=pause]').click()
@@ -99,4 +83,4 @@ with sync_playwright() as p:
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors,errors
     browser.close()
-print('PASS Chromium: delay, markers, replay, ratings ballot, pause, demo reply and mobile')
+print('PASS Chromium: delay, markers, replay, ratings link at full-time, pause, demo reply and mobile')

@@ -1,7 +1,7 @@
 <?php
 // Ballot parsing against the forum's real Player Ratings threads (anonymised fixtures) and edge cases.
-require __DIR__.'/../upload/src/addons/Sbt/Matchday/Service/Ballot.php';
-use Sbt\Matchday\Service\Ballot as B;
+require __DIR__.'/../upload/src/addons/Sbt/Ratings/Service/Ballot.php';
+use Sbt\Ratings\Service\Ballot as B;
 $n=0;
 function check($a,$b,$label){global $n;if($a!==$b)throw new RuntimeException($label.': '.var_export($a,true));$n++;echo "PASS $label\n";}
 function load($f){$d=json_decode(file_get_contents(__DIR__."/fixtures/$f.json"),true);$posts=[];foreach($d['posts'] as $i=>$p)$posts[]=['post_id'=>$i+2,'user_id'=>$p['user'],'message'=>$p['text']];return [$d,$posts];}

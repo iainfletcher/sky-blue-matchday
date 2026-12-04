@@ -21,6 +21,7 @@ jobs:
           php tests/test_ratings_threads.php
           php tests/test_ballot.php
           php tests/test_ratings_link.php
+          php tests/test_ratings_bridge.php
           php tests/test_feed_cache.php
           python3 tests/check_package.py
       - name: Browser checks
@@ -30,10 +31,13 @@ jobs:
           .venv/bin/python -m playwright install --with-deps chromium
           .venv/bin/python tests/test_browser.py
           .venv/bin/python tests/test_feed_client.py
+          .venv/bin/python tests/test_ratings_browser.py
       - name: Build installer
         run: python3 package.py
       - uses: actions/upload-artifact@v4
         with:
-          name: SkyBlueMatchday-installer
-          path: SkyBlueMatchday-*.zip
+          name: SkyBlue-installers
+          path: |
+            SkyBlueMatchday-*.zip
+            SkyBluePlayerRatings-*.zip
           retention-days: 30

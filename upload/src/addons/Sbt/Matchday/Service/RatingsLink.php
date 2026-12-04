@@ -75,9 +75,20 @@ final class RatingsLink
         return false;
     }
 
+    /** Lower case, ASCII, hyphens as spaces: "Thomas-Asante" -> "thomas asante". */
+    public static function words(string $s): string
+    {
+        $s = mb_strtolower(trim($s));
+        $t = function_exists('iconv') ? @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s) : $s;
+        $s = $t === false ? $s : $t;
+        $s = preg_replace('/[\-–—_]+/u', ' ', $s);
+        $s = preg_replace('/[^a-z0-9 ]+/', '', $s);
+        return trim(preg_replace('/\s+/', ' ', $s));
+    }
+
     private static function name(string $s): string
     {
-        $w = explode(' ', Ballot::words($s));
+        $w = explode(' ', self::words($s));
         $w = array_values(array_filter($w, static fn($x) => !in_array($x, ['fc','afc'], true)));
         return implode(' ', $w);
     }

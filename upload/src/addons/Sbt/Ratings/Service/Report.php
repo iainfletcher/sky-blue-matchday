@@ -1,12 +1,12 @@
 <?php
-namespace Sbt\Matchday\Service;
+namespace Sbt\Ratings\Service;
 
 /**
  * Season report built from ballots parsed out of the forum's Player Ratings threads.
  * Players are keyed by the bot's name ("Brandon Thomas-Asante"); one ratings thread = one match.
  * The bot lists Coventry players only, so opposition players can't appear.
  */
-final class RatingsReport
+final class Report
 {
     public function __construct(private $db) {}
 
@@ -65,26 +65,28 @@ final class RatingsReport
             'coverage'=>$r['coverage'].' of '.$r['matches']];
     }
 
-    /** $visible: ratings thread ids the viewer can see (the controller checks XenForo permissions). */
-    public function build(array $visible,int $season=0): array
+    /**
+     * $visible: ratings thread ids the viewer can see (the controller checks XenForo permissions).
+     * $stats: optional fn(array $thread, array $players): key => ['rating','goals','assists',...], supplied
+     * when the Sky Blue Matchday add-on is installed and keeping provider stats. Without it, the stats columns show —.
+     */
+    public function build(array $visible,int $season=0,?callable $stats=null): array
     {
         $ids=array_values(array_unique(array_filter(array_map('intval',$visible),static fn($id)=>$id>0)));
-        $rows=[];$motm=[];$stats=[];
+        $rows=[];$motm=[];$known=[];
         foreach (array_chunk($ids,200) as $chunk) {
             $in=implode(',',array_fill(0,count($chunk),'?'));
-            foreach ($this->db->fetchAll('SELECT s.ratings_thread_id AS `match`,s.player_key AS player,r.posted_at,SUM(s.rating) AS total,COUNT(*) AS votes
-                FROM xf_sbt_ballot_score s INNER JOIN xf_sbt_rating_thread r ON r.ratings_thread_id=s.ratings_thread_id INNER JOIN xf_user u ON u.user_id=s.user_id
-                WHERE s.ratings_thread_id IN ('.$in.') AND s.rating BETWEEN 1 AND 10 GROUP BY s.ratings_thread_id,s.player_key,r.posted_at',$chunk) as $row) $rows[]=$row;
-            foreach ($this->db->fetchAll('SELECT m.ratings_thread_id AS `match`,m.player_key AS player,COUNT(*) AS votes FROM xf_sbt_ballot_motm m INNER JOIN xf_user u ON u.user_id=m.user_id
-                WHERE m.ratings_thread_id IN ('.$in.') GROUP BY m.ratings_thread_id,m.player_key',$chunk) as $m) $motm[$m['match'].':'.$m['player']]=(int)$m['votes'];
-            // Provider stats (only if the admin opted in to keeping them): via the fixture and the name -> provider id map.
-            foreach ($this->db->fetchAll('SELECT ratings_thread_id,fixture_id,pids FROM xf_sbt_rating_thread WHERE ratings_thread_id IN ('.$in.') AND fixture_id>0 AND pids IS NOT NULL',$chunk) as $t) {
-                $pids=json_decode((string)$t['pids'],true); if (!is_array($pids) || !$pids) continue;
-                $byPid=[]; foreach ($this->db->fetchAll('SELECT player_id,rating,goals,assists FROM xf_sbt_match_player_stat WHERE fixture_id=?',(int)$t['fixture_id']) as $st) $byPid[(int)$st['player_id']]=$st;
-                foreach ($pids as $key=>$pid) if (isset($byPid[(int)$pid])) $stats[$t['ratings_thread_id'].':'.$key]=$byPid[(int)$pid];
+            foreach ($this->db->fetchAll('SELECT s.thread_id AS `match`,s.player_key AS player,t.post_date AS posted_at,SUM(s.rating) AS total,COUNT(*) AS votes
+                FROM xf_sbt_ratings_score s INNER JOIN xf_thread t ON t.thread_id=s.thread_id INNER JOIN xf_user u ON u.user_id=s.user_id
+                WHERE s.thread_id IN ('.$in.') AND s.rating BETWEEN 1 AND 10 GROUP BY s.thread_id,s.player_key,t.post_date',$chunk) as $row) $rows[]=$row;
+            foreach ($this->db->fetchAll('SELECT m.thread_id AS `match`,m.player_key AS player,COUNT(*) AS votes FROM xf_sbt_ratings_motm m INNER JOIN xf_user u ON u.user_id=m.user_id
+                WHERE m.thread_id IN ('.$in.') GROUP BY m.thread_id,m.player_key',$chunk) as $m) $motm[$m['match'].':'.$m['player']]=(int)$m['votes'];
+            if ($stats) foreach ($this->db->fetchAll('SELECT t.thread_id,t.title,t.post_date,t.node_id,r.players FROM xf_sbt_ratings_thread r INNER JOIN xf_thread t ON t.thread_id=r.thread_id WHERE r.thread_id IN ('.$in.') AND r.players IS NOT NULL',$chunk) as $t) {
+                $players=Threads::players($t); if (!$players) continue;
+                foreach ($stats($t,$players) as $key=>$st) $known[$t['thread_id'].':'.$key]=$st;
             }
         }
-        $report=self::summarize($rows,$season,$stats,$motm);
+        $report=self::summarize($rows,$season,$known,$motm);
         foreach ($report['rows'] as &$r) $r['show']=self::display($r);
         unset($r);
         return $report;

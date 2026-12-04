@@ -53,6 +53,7 @@ final class FeedCache
      * (SBT doesn't rate the opposition). Each terminal poll replaces the fixture's rows, so the
      * 30-minute re-check can correct ratings and drop players removed from a corrected list.
      * An empty player list (missing coverage) changes nothing, so a complete earlier result survives.
+ * The provider's name is kept so the ratings add-on can match it to the ratings thread's names (RatingsBridge).
      */
     private function keepPlayerStats(int $fixture, array $state, int $observed, int $team): void
     {
@@ -62,8 +63,8 @@ final class FeedCache
         $ids=array_map(static fn($p)=>(int)$p['id'],$players);
         $this->db->query('DELETE FROM xf_sbt_match_player_stat WHERE fixture_id=? AND team_id=? AND player_id NOT IN ('.implode(',',array_fill(0,count($ids),'?')).')',array_merge([$fixture,$team],$ids));
         foreach ($players as $p) {
-            $this->db->query('INSERT INTO xf_sbt_match_player_stat (fixture_id,player_id,team_id,minutes,rating,goals,assists,observed_at) VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE team_id=VALUES(team_id),minutes=VALUES(minutes),rating=VALUES(rating),goals=VALUES(goals),assists=VALUES(assists),observed_at=VALUES(observed_at)',
-                [$fixture,(int)$p['id'],$team,$cap($p['minutes']??null,65535),$p['rating']??null,$cap($p['goals']??null,255),$cap($p['assists']??null,255),$observed]);
+            $this->db->query('INSERT INTO xf_sbt_match_player_stat (fixture_id,player_id,team_id,player_name,minutes,rating,goals,assists,observed_at) VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE team_id=VALUES(team_id),player_name=VALUES(player_name),minutes=VALUES(minutes),rating=VALUES(rating),goals=VALUES(goals),assists=VALUES(assists),observed_at=VALUES(observed_at)',
+                [$fixture,(int)$p['id'],$team,isset($p['name'])?mb_substr((string)$p['name'],0,100):null,$cap($p['minutes']??null,65535),$p['rating']??null,$cap($p['goals']??null,255),$cap($p['assists']??null,255),$observed]);
         }
     }
 

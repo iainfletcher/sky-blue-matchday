@@ -1,6 +1,6 @@
 <?php
 // Pairing Player Ratings threads with match threads, using real titles from the forum (4 Dec 2026).
-foreach (['Ballot','RatingsLink'] as $c) require __DIR__.'/../upload/src/addons/Sbt/Matchday/Service/'.$c.'.php';
+require __DIR__.'/../upload/src/addons/Sbt/Matchday/Service/RatingsLink.php';
 use Sbt\Matchday\Service\RatingsLink as L;
 $n=0;
 function check($a,$b,$label){global $n;if($a!==$b)throw new RuntimeException($label.': '.var_export($a,true));$n++;echo "PASS $label\n";}

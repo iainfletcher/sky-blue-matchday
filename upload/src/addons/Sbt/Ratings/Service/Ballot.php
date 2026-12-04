@@ -1,5 +1,5 @@
 <?php
-namespace Sbt\Matchday\Service;
+namespace Sbt\Ratings\Service;
 
 /**
  * Reads and writes the forum's Player Ratings threads (docs/RATINGS_PLAN.md).
@@ -102,29 +102,6 @@ final class Ballot
         $comment = trim(str_replace(['[', ']'], ['(', ')'], $comment));   // no BB code smuggled in
         if ($comment !== '') $parts[] = $comment;
         return implode("\n\n", $parts);
-    }
-
-    /**
-     * Bot names -> provider player ids, for the stats columns. The provider usually writes
-     * "B. Thomas-Asante": the same surname part and first initial must agree, and only a unique
-     * match counts. Unmatched players just show "—" for stats.
-     */
-    public static function mapProvider(array $players, array $provider): array
-    {
-        $sig = static function (string $name): array {
-            $w = explode(' ', self::words($name));
-            return [count($w) > 1 ? substr($w[0], 0, 1) : '', implode(' ', count($w) > 1 ? array_slice($w, 1) : $w), implode(' ', $w)];
-        };
-        $out = [];
-        foreach ($players as $p) {
-            [$i, $rest, $full] = $sig($p['name']); $hits = [];
-            foreach ($provider as $q) {
-                [$qi, $qrest, $qfull] = $sig((string)($q['name'] ?? ''));
-                if ($qfull === $full || ($qrest === $rest && $qi !== '' && $qi === $i)) $hits[(int)$q['id']] = true;
-            }
-            if (count($hits) === 1) $out[$p['key']] = array_key_first($hits);
-        }
-        return $out;
     }
 
     /** Text after "Man of the match:" / "MOTM", or before "… was MOTM" / "… MOTM for me". */

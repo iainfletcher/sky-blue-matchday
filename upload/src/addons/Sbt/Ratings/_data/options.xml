@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<options>
+<option option_id="sbtRatingsEnabled" edit_format="onoff" data_type="boolean"><default_value>0</default_value><relation group_id="sbtRatings" display_order="10"/></option>
+<option option_id="sbtRatingsNode" edit_format="spinbox" data_type="unsigned_integer"><default_value>7</default_value><relation group_id="sbtRatings" display_order="20"/></option>
+<option option_id="sbtRatingsPrefix" edit_format="spinbox" data_type="unsigned_integer"><default_value>14</default_value><relation group_id="sbtRatings" display_order="30"/></option>
+<option option_id="sbtRatingsAliases" edit_format="textbox" data_type="string"><default_value>Brandon Thomas-Asante = BTA
+Milan van Ewijk = MvE, MVE
+Jay Dasilva = JDS
+Tatsuhiro Sakamoto = Tats
+Yann Gboho = Ogbo
+Gustavo Hamer = Gus</default_value><edit_format_params>rows=6</edit_format_params><relation group_id="sbtRatings" display_order="40"/></option>
+</options>

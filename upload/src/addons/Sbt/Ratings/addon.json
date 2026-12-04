@@ -1,0 +1,23 @@
+{
+  "legacy_addon_id": "",
+  "title": "Sky Blue Player Ratings",
+  "description": "Averages, man-of-the-match counts and a rate-the-players form in the forum's Player Ratings threads, plus a season report.",
+  "version_id": 10010,
+  "version_string": "0.1.0 Alpha",
+  "dev": "Sky Blue Matchday project",
+  "dev_url": "https://github.com/iainfletcher/sky-blue-matchday",
+  "faq_url": "",
+  "support_url": "https://github.com/iainfletcher/sky-blue-matchday/issues",
+  "extra_urls": {},
+  "require": {
+    "XF": [
+      2030070,
+      "XenForo 2.3.0+"
+    ],
+    "php": [
+      "8.0.0",
+      "PHP 8.0+"
+    ]
+  },
+  "icon": "fa-star-half-alt"
+}

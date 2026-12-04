@@ -1,7 +1,7 @@
 <?php
 // RatingsReport::summarize and display (pure). build() runs against SQLite in test_ratings_threads.php.
-require __DIR__.'/../upload/src/addons/Sbt/Matchday/Service/RatingsReport.php';
-use Sbt\Matchday\Service\RatingsReport as R;
+require __DIR__.'/../upload/src/addons/Sbt/Ratings/Service/Report.php';
+use Sbt\Ratings\Service\Report as R;
 $n=0;
 function check($a,$b,$label){global $n;if($a!==$b)throw new RuntimeException($label.': '.var_export($a,true));$n++;echo "PASS $label\n";}
 function row($match,$player,$date,$sum,$count) { return ['match'=>$match,'player'=>$player,'posted_at'=>strtotime($date.' UTC'),'total'=>$sum,'votes'=>$count]; }

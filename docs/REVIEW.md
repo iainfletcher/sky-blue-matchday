@@ -111,6 +111,13 @@ Tests: `test_feed_cache.php` 7 (delete-then-upsert, null stored as NULL, no cove
 - The sync, summary, catch-up and report queries run against SQLite in `tests/test_ratings_threads.php` (MySQL upserts translated by the test's adapter). They have still not run on MySQL or a real XenForo.
 - The upgrade drops 0.3.0's vote tables (`xf_sbt_match_rating`, `xf_sbt_match_motm`, `xf_sbt_match_rated_player`). Any test votes on a staging copy are lost; nothing else is.
 
+## 0.4.0 / Ratings 0.1.0: ratings become a separate add-on (owner's decision)
+
+- The owner asked for ratings to be "a separate add-on entirely from the live match centre". Now: **Sky Blue Player Ratings** (`Sbt/Ratings` 0.1.0 Alpha) has a panel inside each Player Ratings thread and the season report. **Sky Blue Matchday** 0.4.0 has no Ratings tab; after full-time it shows a link to the thread. Details and reasoning: `docs/RATINGS_PLAN.md` section 10.
+- Provider stats reach the ratings add-on only through `Sbt\Matchday\Service\RatingsBridge::stats`, guarded by `XF::isAddOnActive`. With the centre absent or stats retention at 0, the ratings add-on shows no stats.
+- Spoiler fix found while splitting: XenForo's thread URLs carry a slug of the title, and the ratings thread's title contains the score. The centre's link now uses `threads/<id>` without a title.
+- Tests: `test_ratings_threads.php` (Threads + Report on SQLite, 26), `test_ratings_bridge.php` (links and stats on SQLite, 17), and `test_ratings_browser.py`. The last drives `demo-ratings.html` and checks that the JS and PHP ballot formats are identical. Two installers, each holding only its own files; `package.py` asserts that.
+
 ## Still open
 
 - **B10:** the cap of 95 calls a day is hard-coded, even for a paid key. That's deliberate under the README's free-first policy; revisit it if a paid key ever appears.
