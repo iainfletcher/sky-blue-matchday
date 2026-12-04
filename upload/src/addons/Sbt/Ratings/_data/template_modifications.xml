@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<template_modifications>
+<modification type="public" template="thread_view" modification_key="sbt_ratings_panel" description="Ratings panel at the top of Player Ratings threads" execution_order="30" enabled="1" action="str_replace">
+<find><![CDATA[</xf:title>]]></find>
+<replace><![CDATA[$0
+<xf:if is="$xf.options.sbtRatingsEnabled && $xf.options.sbtRatingsPrefix && $thread.node_id == $xf.options.sbtRatingsNode && $thread.prefix_id == $xf.options.sbtRatingsPrefix">
+  <xf:include template="sbt_ratings_panel" />
+</xf:if>]]></replace>
+</modification>
+</template_modifications>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<phrases>
+<phrase title="option_group.sbtRatings" version_id="10010" version_string="0.1.0 Alpha">Sky Blue Player Ratings</phrase>
+<phrase title="option_group_desc.sbtRatings" version_id="10010" version_string="0.1.0 Alpha">Averages and a rate-the-players form in the forum's Player Ratings threads.</phrase>
+<phrase title="option.sbtRatingsEnabled" version_id="10010" version_string="0.1.0 Alpha">Enable player ratings</phrase>
+<phrase title="option_explain.sbtRatingsEnabled" version_id="10010" version_string="0.1.0 Alpha">Shows the ratings panel at the top of each Player Ratings thread and turns on the season report. The other settings are preset for Sky Blues Talk. Untick to roll back immediately; ratings are members' posts, so nothing is lost.</phrase>
+<phrase title="option.sbtRatingsNode" version_id="10010" version_string="0.1.0 Alpha">Forum node ID</phrase>
+<phrase title="option_explain.sbtRatingsNode" version_id="10010" version_string="0.1.0 Alpha">The forum the Player Ratings threads are in. Preset to 7, Coventry City General Chat.</phrase>
+<phrase title="option.sbtRatingsPrefix" version_id="10010" version_string="0.1.0 Alpha">Player Ratings thread prefix ID</phrase>
+<phrase title="option_explain.sbtRatingsPrefix" version_id="10010" version_string="0.1.0 Alpha">Preset to 14, the "Player Ratings" prefix on the automated ratings threads. Every thread in the forum above with this prefix gets the panel. 0 switches the add-on off.</phrase>
+<phrase title="option.sbtRatingsAliases" version_id="10010" version_string="0.1.0 Alpha">Player nicknames</phrase>
+<phrase title="option_explain.sbtRatingsAliases" version_id="10010" version_string="0.1.0 Alpha">One player per line: the name as the ratings thread writes it = nicknames used in ballots, comma separated. Surnames and unique first names work without an entry. A nickname that could mean two players is ignored.</phrase>
+<phrase title="cron_entry.sbtRatingsCleanup" version_id="10010" version_string="0.1.0 Alpha">Sky Blue Player Ratings: read new threads and tidy up</phrase>
+</phrases>

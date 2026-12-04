@@ -79,7 +79,7 @@ Using them costs no extra calls, only storage and UI. Other endpoints cost calls
 - **Report.** New table `xf_sbt_match_player_stat`, created by install and by upgrade (`CREATE TABLE IF NOT EXISTS`, so no ALTER is needed), upserted at every FT/AET/PEN poll. That includes the 30-minute re-check, so late rating corrections land. `RatingsReport::summarize()` takes the stats map and adds `stats` (provider rating averaged over rated games that have one), `gap` (forum minus stats over games with both, so both sides cover the same games) and summed goals and assists. When there are no stats it shows blanks, not zeros.
 - **Demo.** Invented per-player stats, apart from the real goals and booking, with no invented assists. Also fixed a demo bug: the full-time state dropped the 42′ goal and the booking from Events.
 - **Tests.** 4 new match-state checks, 4 report checks, 1 feed-cache check (one upsert per player), and browser checks for sorting, the team toggle, unused substitutes and the held-back rating.
-- **Unverified:** whether the free plan returns `players` for the Championship, and whether API-Football's terms allow keeping their ratings indefinitely. The table holds only minutes, rating, goals and assists, but that is still their data. If the terms say no, drop the table and the report columns; the Players tab is unaffected.
+- **Unverified:** whether the free plan returns `players` for the Premier League (Coventry's league in 2026/27; an earlier note wrongly said the Championship), and whether API-Football's terms allow keeping their ratings indefinitely. The table holds only minutes, rating, goals and assists, but that is still their data. If the terms say no, drop the table and the report columns; the Players tab is unaffected.
 
 ## 0.3.0: Coventry only for ratings (owner's decision)
 
@@ -102,6 +102,32 @@ Using them costs no extra calls, only storage and UI. Other endpoints cost calls
 Non-blocking items: the Ratings-tab reveal is now described as a nudge. Pass-accuracy semantics (count, not %) still need checking against a real fixture sample before release.
 
 Tests: `test_feed_cache.php` 7 (delete-then-upsert, null stored as NULL, no coverage leaves rows alone, unset team stores nothing), `test_ratings_report.php` 26, `test_match_state.php` 33, `test_free_first.php` 56, browser (— for yellow cards and unknown player cells).
+
+## 0.4.0: ratings work alongside the forum's Player Ratings threads (owner's request)
+
+- The owner pointed out that the forum already has automated Player Ratings threads (prefix 14). 0.3.0's separate vote tables would have split ratings in two. Now the thread is the record. The centre parses ballots from it and posts members' ballots into it as ordinary replies in the bot's layout. Plan, owner's answers and as-built differences: `docs/RATINGS_PLAN.md`.
+- Owner's answers: latest counts (per player and for MOTM separately), no half marks, partial ballots count, no closing time, nicknames yes, no private rating path.
+- Verified on the two real ratings threads (anonymised fixtures in `tests/fixtures/`). Ipswich: 10 members with a ballot or MOTM vote; quotes, "n/a" and decimals ignored. Leeds: a nickname ballot (BTA, MVE, JDS, Tats, Ogbo) fully read.
+- The sync, summary, catch-up and report queries run against SQLite in `tests/test_ratings_threads.php` (MySQL upserts translated by the test's adapter). They have still not run on MySQL or a real XenForo.
+- 0.3.0's vote tables (`xf_sbt_match_rating`, `xf_sbt_match_motm`, `xf_sbt_match_rated_player`) are no longer used. Since the PR #7 review the upgrade leaves them in place; only uninstall removes them.
+
+## 0.4.0 / Ratings 0.1.0: ratings become a separate add-on (owner's decision)
+
+- The owner asked for ratings to be "a separate add-on entirely from the live match centre". Now: **Sky Blue Player Ratings** (`Sbt/Ratings` 0.1.0 Alpha) has a panel inside each Player Ratings thread and the season report. **Sky Blue Matchday** 0.4.0 has no Ratings tab; after full-time it shows a link to the thread. Details and reasoning: `docs/RATINGS_PLAN.md` section 10.
+- Provider stats reach the ratings add-on only through `Sbt\Matchday\Service\RatingsBridge::stats`, guarded by `XF::isAddOnActive`. With the centre absent or stats retention at 0, the ratings add-on shows no stats.
+- Spoiler fix found while splitting: XenForo's thread URLs carry a slug of the title, and the ratings thread's title contains the score. The centre's link now uses `threads/<id>` without a title.
+- Tests: `test_ratings_threads.php` (Threads + Report on SQLite, 26), `test_ratings_bridge.php` (links and stats on SQLite, 17), and `test_ratings_browser.py`. The last drives `demo-ratings.html` and checks that the JS and PHP ballot formats are identical. Two installers, each holding only its own files; `package.py` asserts that.
+
+## PR #7 review fixes
+
+All five points were agreed and fixed: the security token, sync locking and roster re-reads, fail-closed ballot rules, the stats bridge boundary, and no destructive upgrade. Details are in `docs/RATINGS_PLAN.md` section 11. New tests:
+- `test_ratings_client.py`: real fetch against a fake XenForo 2.3, checking the token, its rotation and the redirect after posting.
+- Six more in `test_ballot.php`.
+- Ten more in `test_ratings_threads.php`: the race, a roster edit, a broken roster, delete and restore, deleted members, and MOTM-only votes in the report.
+- Four more in `test_ratings_report.php`.
+- Ten more in `test_ratings_bridge.php`: permission, retention, and hidden, moved or retitled threads.
+
+The reviewer also suggests porting PR #6 (0.3.1: scaling, XenForo 2.3 fixes, mobile UX) onto this branch after merge, rather than bringing back the old vote tables.
 
 ## Still open
 

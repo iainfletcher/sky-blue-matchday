@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky Blue Player Ratings — demo</title>
+<!-- A mock Player Ratings thread with the Sky Blue Player Ratings panel. No forum, no API calls.
+     The opening post is the bot's real Coventry City 2-0 Ipswich Town list (1 Dec 2026); other members'
+     scores and the stats line are invented. The panel's script is the add-on's own ratings.js. -->
+<style>
+body { font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; margin:0; background:#eef2f6; color:#141f2b; }
+main { max-width:900px; margin:0 auto; padding:16px; }
+h1 { font-size:20px; } .label { background:#17496f; color:#fff; border-radius:3px; padding:1px 6px; font-size:12px; margin-right:6px; }
+.block-container { background:#fff; border:1px solid #d7dfe8; border-radius:4px; }
+.block { margin-bottom:16px; } .block-header { margin:0; padding:10px 12px; font-size:16px; border-bottom:1px solid #d7dfe8; color:#17496f; }
+.block-row { padding:10px 12px; } .input { font:inherit; padding:6px; border:1px solid #c6d0dc; border-radius:4px; background:#fff; }
+textarea.input { width:100%; box-sizing:border-box; } .button { font:inherit; padding:7px 12px; border:1px solid #c6d0dc; border-radius:4px; background:#f5f8fb; cursor:pointer; }
+.button--primary { background:#17496f; color:#fff; border-color:#17496f; } a { color:#17496f; }
+.post { background:#fff; border:1px solid #d7dfe8; border-radius:4px; padding:12px; margin-bottom:10px; } .post b { display:block; margin-bottom:6px; }
+/* sbt_ratings.less, with XenForo's style variables filled in */
+.sbt-rt { --sbt-blue:#76c5ed; --sbt-line:rgba(130,150,170,.28); }
+.sbt-rt .sbt-muted { color:#6b7785; font-size:12px; }
+.sbt-rt-details > summary { cursor:pointer; font-weight:bold; padding:4px 0 8px; }
+.sbt-rating { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); }
+.sbt-rating > div { flex:1; min-width:130px; }
+.sbt-rating select { width:auto; }
+.sbt-motm { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.sbt-ballot { display:grid; gap:8px; padding-top:12px; }
+.sbt-ballot button { justify-self:start; }
+</style></head><body><main>
+<h1><span class="label">Player Ratings</span>Coventry City 2-0 Ipswich Town - Tue 1st December</h1>
+<div class="block sbt-rt" data-sbt-ratings="demo">
+  <div class="block-container">
+    <h2 class="block-header">Player ratings</h2>
+    <div class="block-body block-row" data-role="body">Loading the ratings…</div>
+  </div>
+</div>
+<div class="post"><b>Nick</b>Coventry City 2-0 Ipswich Town<br>Half-time: 1-0 | Premier League, Gameweek 13 | Tue 1st December 2026<br>Coventry City: Brandon Thomas-Asante 42&#x27;, Brandon Thomas-Asante 88&#x27;<br>How did they do? Copy the list below, give each player a score out of 10 and pick your man of the match.<br>Starting XI<br>Carl Rushworth: /10<br>Ethan Pinnock: /10<br>Bobby Thomas: /10<br>Stephen Mfuni: /10<br>Milan van Ewijk: /10<br>Jack Rudoni: /10<br>Matt Grimes: /10<br>Victor Torp: /10<br>Tatsuhiro Sakamoto: /10<br>Brandon Thomas-Asante: /10<br>Yann Gboho: /10<br>Subs<br>Ephron Mason-Clark (on 77&#x27;): /10<br>Frank Onyeka (on 77&#x27;): /10<br>Gustavo Hamer (on 85&#x27;): /10<br>Sidiki Cherif (on 90+2&#x27;): /10<br>Man of the match:</div>
+<div class="post" id="demo-posts"><b>CovFan81</b>Starting XI<br>Carl Rushworth: 7/10<br>Brandon Thomas-Asante: 9/10<br>…<br><br>Man of the match: Brandon Thomas-Asante</div>
+</main>
+<script src="upload/js/sbt/ratings/ratings.js"></script>
+<script>
+// The summary as sbt-ratings/summary returns it: the bot's names, other members' ballots (invented scores) and,
+// because the demo pretends Sky Blue Matchday is installed and keeping stats, a stats line per player (invented).
+const stats=Object.fromEntries([['Carl Rushworth',7.1],['Stephen Mfuni',6.8],['Ethan Pinnock',7.0],['Bobby Thomas',7.3],['Milan van Ewijk',7.0],['Victor Torp',7.2],['Jack Rudoni',7.1],['Matt Grimes',7.6],['Yann Gboho',6.7],['Brandon Thomas-Asante',8.6],['Tatsuhiro Sakamoto',7.8]].map(([n,r])=>[n,{minutes:n==='Yann Gboho'?86:90,rating:r,goals:n==='Brandon Thomas-Asante'?2:0,assists:null}]));
+const botXI=['Carl Rushworth','Stephen Mfuni','Ethan Pinnock','Bobby Thomas','Milan van Ewijk','Victor Torp','Jack Rudoni','Matt Grimes','Yann Gboho','Brandon Thomas-Asante','Tatsuhiro Sakamoto'];
+const botPlayers=[...botXI.map((name,i)=>({key:name,name,sub:false,on:null,stats:stats[name]||null})),...[['Ephron Mason-Clark',"77'",13],['Frank Onyeka',"77'",13],['Gustavo Hamer',"85'",5],['Sidiki Cherif',"90+2'",1]].map(([name,on,min])=>({key:name,name,sub:true,on,stats:{minutes:min,rating:min>=10?6.6:null,goals:0,assists:null}}))];
+const others={'Carl Rushworth':[7,7,6,8,7],'Stephen Mfuni':[6,7,6,6,7],'Ethan Pinnock':[8,7,8,7,8],'Bobby Thomas':[8,8,7,8,7],'Milan van Ewijk':[7,6,7,7,7],'Victor Torp':[7,7,8,7,6],'Jack Rudoni':[7,8,7,7,7],'Matt Grimes':[8,8,8,7,9],'Yann Gboho':[6,6,5,7,6],'Brandon Thomas-Asante':[9,9,10,9,8],'Tatsuhiro Sakamoto':[7,6,7,7,7],'Ephron Mason-Clark':[7,6,7],'Frank Onyeka':[6,6],'Gustavo Hamer':[7,8,7,7]};
+const otherMotm={'Brandon Thomas-Asante':4,'Matt Grimes':1};
+let myBallot=null;
+function demoRatings(){
+  const players=botPlayers.map(p=>{const v=[...(others[p.key]||[])],mine=myBallot&&myBallot.scores[p.key]!=null?myBallot.scores[p.key]:null;if(mine!=null)v.push(mine);
+    const myMotm=!!myBallot&&myBallot.motm===p.key;return {...p,average:v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null,count:v.length,mine,motm:(otherMotm[p.key]||0)+(myMotm?1:0),myMotm};});
+  return {status:'open',threadId:7,players,ballots:5+(myBallot?1:0),canPost:true,replyUrl:'#',reportUrl:'#demo-report',myPostUrl:myBallot?'#demo-post':null};
+}
+
+window.SbtRatings.mount(document.querySelector('[data-sbt-ratings="demo"]'),{
+  summary:async()=>demoRatings(),
+  post:async(text,draft)=>{myBallot={scores:{...draft.scores},motm:draft.motm};console.log('Demo ballot (would be posted to the thread):\n'+text);
+    const p=document.createElement('div');p.className='post';p.innerHTML='<b>You</b>';p.append(...text.split('\n').flatMap(l=>[l,document.createElement('br')]));document.querySelector('main').append(p);}
+});
+</script></body></html>

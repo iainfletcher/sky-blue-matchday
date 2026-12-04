@@ -27,10 +27,10 @@
     const get = r => root.querySelector(`[data-role="${r}"]`);
     const delay = get('delay'), pause = get('pause'), score = get('score'), details = get('details'), messages = get('messages'), status = get('status');
     try { const saved = localStorage.getItem(prefs); if ([...delay.options].some(o=>o.value===saved)) delay.value=saved; } catch(e) {}
-    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, votes=null, playerSort={key:'rating',dir:-1};
+    let generation=0, timer=null, failures=0, stopped=false, abort=null, paused=false, state=null, tab='lineups', selectedTeam=null, lastPosts='', lastSnapshot=null, lastFixture=null, replay=0, replayStart=0, replayEnd=0, playerSort={key:'rating',dir:-1};
     const replayToggle=get('replay-toggle'), replayRange=get('replay-range'), replayControls=get('replay-controls'), replayLabel=get('replay-label');
-    const composer=root.querySelector('form.sbt-compose');
-    function blank() { votes=null; state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
+    const composer=root.querySelector('form.sbt-compose'), ratingsLink=get('ratings-link');
+    function blank() { if(ratingsLink)ratingsLink.hidden=true; state=null; lastPosts=''; lastSnapshot=null; messages.replaceChildren(); score.textContent='Waiting for delayed match data…'; details.textContent='Waiting for your selected delay…'; }
     function renderMatch() {
       if(!state) return;
       const {home,away}=state.teams;
@@ -48,7 +48,6 @@
         });
         details.append(teams);
       };
-      const statsById=new Map(Object.values(state.players||{}).flat().map(p=>[p.id,p]));
       if(tab==='players') {
         teamTabs('Team player stats');
         const list=(state.players||{})[String(selectedTeam)]||[];
@@ -62,29 +61,6 @@
           playerCols.forEach(([field,,,fmt])=>{const td=el('td','',fmt?fmt(p):show(p[field]));if(field==='rating'&&p.rating!=null)td.className='sbt-prating';tr.append(td);});body.append(tr);});
         const thead=el('thead');thead.append(head);table.append(thead,body);wrap.append(table);details.append(wrap);
         details.append(el('p','sbt-muted','Rtg is API-Football\'s own rating and changes during the match. ↑ came off the bench. — means no data. Tap a column to sort; hover or long-press a heading for its meaning.'));
-      } else if(tab==='ratings') {
-        if(!votes || !votes.open || replay) { details.append(el('p','sbt-muted','Community ratings open after full-time and the maximum broadcast delay.'));return; }
-        for(const p of votes.players){
-          const row=el('div','sbt-rating'),info=el('div');
-          info.append(el('strong','',p.name),el('div','sbt-muted',p.average==null?'Not rated yet':p.average.toFixed(1)+' / 10 · '+plural(p.count,'vote')),el('div','sbt-muted',plural(p.motm,'MOTM vote')));
-          const ps=statsById.get(p.id);
-          if(ps){const bits=ps.minutes!=null?[`${ps.minutes}′`]:[];if(ps.goals)bits.push(plural(ps.goals,'goal'));if(ps.assists)bits.push(plural(ps.assists,'assist'));
-            // A nudge, not blind voting: the provider rating is held back here until you rate, but it is visible in the Players tab.
-            if(ps.rating!=null)bits.push(votes.canVote&&p.mine==null?'stats rating shown after you rate':'Stats rating '+ps.rating.toFixed(1));
-            if(bits.length)info.append(el('div','sbt-muted sbt-rating-stats',bits.join(' · ')));}
-          row.append(info);
-          if(votes.canVote){
-            const select=el('select','input'); select.setAttribute('aria-label','Rating for '+p.name);
-            const placeholder=el('option','','Rate');placeholder.value='';select.append(placeholder);
-            for(let i=1;i<=10;i++){const o=el('option','',String(i));o.value=i;select.append(o);}
-            select.value=p.mine==null?'':String(p.mine);
-            select.addEventListener('change',()=>{if(select.value)submitVote(p.id,'rating',Number(select.value),select);});
-            const motm=el('button','button',p.myMotm?'Your MOTM':'MOTM');motm.type='button';motm.disabled=!!p.myMotm;
-            motm.addEventListener('click',()=>submitVote(p.id,'motm',0,motm));
-            row.append(select,motm);
-          }
-          details.append(row);
-        }
       } else if(tab==='events') {
         if(!state.events.length) details.append(el('p','sbt-muted','No match events available.'));
         [...state.events].reverse().forEach(e=>{const item=el('div','sbt-event'), info=el('div'); info.append(el('strong','',`${e.type==='subst'?'Substitution':e.detail || e.type} · ${e.team}`),el('div','',e.type==='subst'?`${e.other || '?'} on · ${e.player || '?'} off`:[e.player,e.other].filter(Boolean).join(' · '))); item.append(el('strong','',minute(e.minute,e.extra)),info); details.append(item);});
@@ -108,19 +84,8 @@
       if(!posts.length) messages.append(el('p','sbt-muted','No eligible posts yet.'));
       messages.scrollTop=follow?messages.scrollHeight:oldTop;
     }
-    async function submitVote(player,kind,rating,control) {
-      if(replay || !votes || !votes.canVote) return;
-      control.disabled=true;
-      try {
-        if(demoProvider){const p=votes.players.find(x=>x.id===player);if(kind==='rating'){p.mine=rating;p.average=rating;p.count=1;}else{votes.players.forEach(x=>{x.myMotm=x.id===player;x.motm=x.myMotm?1:0;});}renderMatch();return;}
-        const form=get('vote-form');if(!form)throw Error('vote form unavailable');
-        const res=await xfPost(form,{fixture_id:lastFixture,player_id:player,kind,rating});
-        if(!res.ok || !(await res.json()).saved)throw Error('vote not confirmed');
-        restart(false);
-      } catch(e){status.textContent='Vote not confirmed · try again';}
-      finally {control.disabled=false;}
-    }
-
+    // Ratings live in the forum's Player Ratings thread (docs/RATINGS_PLAN.md). The centre reads the ballots
+    // the add-on parsed from it, and posts yours there as an ordinary reply in the bot's own layout.
     function mergeEvents(data) {
       const posts=data.posts.filter(p=>p.time<=data.cutoff);
       const floor=posts.length>=40?posts[0].time:0;
@@ -148,7 +113,7 @@
         let data;
         if(demoProvider) data=await demoProvider(requested,replay);
         else {
-          const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,ratings:tab==='ratings'?1:0,_xfResponseType:'json',_xfToken:csrf()}),{credentials:'same-origin',cache:'no-store',headers:xhrHeaders,signal:abort.signal});
+          const res=await fetch(urlWith(root.dataset.feed,{delay:requested,replay,_xfResponseType:'json',_xfToken:csrf()}),{credentials:'same-origin',cache:'no-store',headers:xhrHeaders,signal:abort.signal});
           // 403/404: the centre was switched off or this thread no longer qualifies. Stop instead of polling for ever.
           if(res.status===403||res.status===404){if(epoch===generation){stopped=true;status.textContent='Match centre closed · open the normal thread';}return;}
           // 400 here is almost always an expired security token (e.g. after a long sleep); only a reload fixes it.
@@ -159,11 +124,11 @@
         if(epoch!==generation || paused || !data || Number(data.delay)!==requested || Number(data.threadId)!==Number(root.dataset.thread)) return;
         if(lastFixture!==null && lastFixture!==data.fixtureId) blank();lastFixture=data.fixtureId;
         updateReplay(data);
-        const voteChanged=JSON.stringify(votes)!==JSON.stringify(data.votes??null);
-        votes=data.votes??null;
-        if(data.snapshot && data.snapshot.observedAt<=data.cutoff) { const busy=tab==='ratings'&&details.contains(document.activeElement)&&document.activeElement.tagName==='SELECT';
-          if(lastSnapshot!==data.snapshot.observedAt || (tab==='ratings'&&voteChanged&&!busy)){state=data.snapshot.state;lastSnapshot=data.snapshot.observedAt;renderMatch();} }
+        if(data.snapshot && data.snapshot.observedAt<=data.cutoff) { if(lastSnapshot!==data.snapshot.observedAt){state=data.snapshot.state;lastSnapshot=data.snapshot.observedAt;renderMatch();} }
         else {state=null;lastSnapshot=null;score.textContent=data.dataEnabled===false?'Chat-only mode':'Waiting for delayed match data…';details.textContent=data.dataEnabled===false?'Live discussion is available without a football data subscription.':'No eligible provider snapshot yet.';}
+        // After full-time at your delay, a link to the forum's Player Ratings thread (the Sky Blue Player Ratings add-on works there).
+        const over=!data.snapshot||['FT','AET','PEN'].includes(data.snapshot.state.status);
+        if(ratingsLink){ratingsLink.hidden=!(data.ratingsUrl&&!replay&&over);if(!ratingsLink.hidden)ratingsLink.querySelector('a').href=data.ratingsUrl;}
         renderPosts(mergeEvents(data));
         const age=data.snapshot?Math.max(0,data.cutoff-data.snapshot.observedAt):null;
         status.textContent=(replay?'Replay · ': '')+(requested?`${requested}s delayed`:'Live')+(age!==null&&age>180?' · match data may be stale':'')+' · '+clock(data.cutoff);
@@ -178,7 +143,7 @@
     delay.addEventListener('change',()=>{replay=0;try{localStorage.setItem(prefs,delay.value);}catch(e){};status.textContent='Resynchronising…';restart(true);});
     pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(paused));status.textContent=paused?'Paused':'Reconnecting…';restart(false);});
     document.addEventListener('visibilitychange',()=>restart(false));
-    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();if(tab==='ratings'&&!paused&&!replay)restart(false);}));
+    root.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderMatch();}));
     const form=root.querySelector('form.sbt-compose');
     if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]'),field=form.querySelector('textarea'),reply=get('reply-status');if(replay||button.disabled||!field.value.trim())return;button.disabled=true;reply.textContent='Sending…';
       try{if(demoProvider){reply.textContent='Demo only — no post sent.';return;}const res=await xfPost(form);

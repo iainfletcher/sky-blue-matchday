@@ -23,7 +23,6 @@ with sync_playwright() as p:
     assert 'Walton' in page.locator('[data-role=details]').inner_text()
     cov.click()
     assert 'Rushworth' in page.locator('[data-role=details]').inner_text()
-    assert page.locator('#demo-report').get_by_role('table').count()==1
     # Players tab: provider per-player stats, sorted by rating, team toggle, sortable headings
     page.locator('[data-tab=players]').click()
     rows=page.locator('.sbt-ptable tbody tr')
@@ -66,23 +65,22 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('2 – 0')")
     page.locator('#sbt-demo-final').click()
     page.wait_for_function("document.querySelector('[data-role=score]').innerText.includes('Full-time')")
-    page.locator('[data-tab=ratings]').click()
-    rush=page.locator('.sbt-rating',has_text='Rushworth')
-    assert 'stats rating shown after you rate' in rush.inner_text()  # no anchoring before you vote
-    assert '2 goals' in page.locator('.sbt-rating',has_text='Thomas-Asante').inner_text()
-    page.locator('select[aria-label="Rating for Rushworth"]').select_option('8')
-    assert 'Stats rating 7.1' in rush.inner_text()
-    assert '8.0 / 10' in page.locator('[data-role=details]').inner_text()
-    page.locator('.sbt-rating').first.get_by_role('button',name='MOTM',exact=True).click()
-    assert 'Your MOTM' in page.locator('[data-role=details]').inner_text()
+    link=page.locator('[data-role=ratings-link]')
+    page.wait_for_function("!document.querySelector('[data-role=ratings-link]').hidden")
+    assert link.locator('a').get_attribute('href')=='demo-ratings.html'  # ratings live in the separate add-on, in the thread
+    assert page.locator('[data-tab=ratings]').count()==0
+    page.locator('#sbt-demo-final').click()
+    page.wait_for_function("document.querySelector('[data-role=ratings-link]').hidden")  # no link before full-time
+    page.locator('#sbt-demo-final').click()
+    page.wait_for_function("!document.querySelector('[data-role=ratings-link]').hidden")
     page.locator('[data-role=pause]').click()
     assert page.locator('[data-role=status]').inner_text()=='Paused'
     page.locator('[data-role=pause]').click()
-    page.locator('textarea').fill('<script>alert(1)</script>')
+    page.locator('form.sbt-compose textarea').fill('<script>alert(1)</script>')
     page.locator('button[type=submit]').click()
     assert 'Demo only' in page.locator('[data-role=reply-status]').inner_text()
     page.set_viewport_size({'width':390,'height':844})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors,errors
     browser.close()
-print('PASS Chromium: delay, markers, replay, community voting, pause, demo reply and mobile')
+print('PASS Chromium: delay, markers, replay, ratings link at full-time, pause, demo reply and mobile')

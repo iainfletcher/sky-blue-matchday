@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+<template type="public" title="sbt_ratings_panel" version_id="10010" version_string="0.1.0 Alpha"><![CDATA[<xf:css src="sbt_ratings.less" />
+<xf:js src="sbt/ratings/ratings.js" />
+<div class="block sbt-rt" data-sbt-ratings="1" data-summary="{{ link('sbt-ratings/summary', null, {'thread_id': $thread.thread_id}) }}">
+  <div class="block-container">
+    <h2 class="block-header">Player ratings</h2>
+    <div class="block-body block-row" data-role="body">Loading the ratings…<noscript> The ratings panel needs JavaScript; post your ratings as a normal reply.</noscript></div>
+  </div>
+</div>]]></template>
+<template type="public" title="sbt_ratings.less" version_id="10010" version_string="0.1.0 Alpha"><![CDATA[.sbt-rt { --sbt-blue:#76c5ed; --sbt-line:rgba(130,150,170,.28); }
+.sbt-rt .sbt-muted { color:@xf-textColorMuted; font-size:12px; }
+.sbt-rt-details > summary { cursor:pointer; font-weight:bold; padding:4px 0 8px; }
+.sbt-rating { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--sbt-line); }
+.sbt-rating > div { flex:1; min-width:130px; }
+.sbt-rating select { width:auto; }
+.sbt-motm { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.sbt-ballot { display:grid; gap:8px; padding-top:12px; }
+.sbt-ballot button { justify-self:start; }
+.sbt-report-table { overflow-x:auto; }
+.sbt-report-table table { border-collapse:collapse; width:100%; }
+.sbt-report-table th,.sbt-report-table td { padding:10px; border-bottom:1px solid var(--sbt-line); text-align:left; }
+.sbt-report-table td:nth-child(n+2),.sbt-report-table th:nth-child(n+2) { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sbt-report-filters { display:flex; flex-wrap:wrap; gap:8px; padding:12px; align-items:center; }
+.sbt-report-filters a[aria-current=page] { font-weight:bold; text-decoration:underline; }
+]]></template>
+<template type="public" title="sbt_ratings_report" version_id="10010" version_string="0.1.0 Alpha"><![CDATA[<xf:title>Community player ratings</xf:title>
+<xf:css src="sbt_ratings.less" />
+<div class="sbt-rt">
+  <p class="blockMessage">Ratings come from members' posts in the forum's Player Ratings threads, whether typed or sent from the ratings panel. Each member's latest score for a player counts; whole numbers only. The main score weights each rated match equally; the vote-weighted score weights each submission equally. <xf:if is="$hasStats">Stats rating is API-Football's own match rating for the same games, kept by the Sky Blue Matchday add-on; Forum − stats shows who the forum rates above or below the numbers. Stats games says how many rated games have provider stats; — means no data. </xf:if>Only matches in threads you can currently view are included.</p>
+  <div class="block-container">
+    <div class="sbt-report-filters">
+      <strong>Season:</strong>
+      <a href="{{ link('sbt-ratings/report') }}" aria-current="{{ $season == 0 ? 'page' : 'false' }}">All time</a>
+      <xf:foreach loop="$seasons" value="$s">
+        <a href="{{ link('sbt-ratings/report', null, {'season': $s}) }}" aria-current="{{ $season == $s ? 'page' : 'false' }}">{$s}/{{ $s + 1 }}</a>
+      </xf:foreach>
+    </div>
+    <div class="sbt-report-table">
+      <xf:if is="$rows is not empty">
+        <table>
+          <thead><tr><th scope="col">Player</th><th scope="col">Avg match / 10</th><th scope="col">Matches rated</th><th scope="col">Ratings</th><th scope="col" title="Man of the match votes">MOTM</th><th scope="col">Vote-weighted / 10</th><xf:if is="$hasStats"><th scope="col" title="Average API-Football match rating in the same games">Stats rating</th><th scope="col" title="Forum average minus the stats rating, over games that have both. Positive: the forum rates him higher than the stats do.">Forum − stats</th><th scope="col" title="Rated games that have provider stats. Stats rating, G and A cover only these games.">Stats games</th><th scope="col" title="Goals in rated games with stats">G</th><th scope="col" title="Assists in rated games with stats">A</th></xf:if></tr></thead>
+          <tbody><xf:foreach loop="$rows" value="$r"><tr><td>{$r.name}</td><td>{$r.show.average}</td><td>{$r.matches}</td><td>{$r.votes}</td><td>{$r.motm}</td><td>{$r.show.weighted}</td><xf:if is="$hasStats"><td>{$r.show.stats}</td><td>{$r.show.gap}</td><td>{$r.show.coverage}</td><td>{$r.show.goals}</td><td>{$r.show.assists}</td></xf:if></tr></xf:foreach></tbody>
+        </table>
+      <xf:else />
+        <p class="blockMessage">No community ratings have been recorded for these filters yet.</p>
+      </xf:if>
+    </div>
+  </div>
+</div>]]></template>
+</templates>
