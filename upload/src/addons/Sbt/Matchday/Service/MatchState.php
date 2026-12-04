@@ -162,15 +162,6 @@ final class MatchState
         return $out;
     }
 
-    public static function nextPoll(array $state, int $now): int
-    {
-        $kickoff = (int)($state['kickoff'] ?? 0);
-        if ($kickoff && $now < $kickoff - 5400) return min($now+3600, $kickoff-5400);
-        if ($kickoff && $now > $kickoff + 21600) return $now+21600;
-        if (in_array($state['status'] ?? '', ['FT','AET','PEN','CANC','ABD','AWD','WO','PST'], true)) return $now+300;
-        return $now+30;
-    }
-
     /** XF BB code tags whose markup is dropped and whose inner text is kept. */
     private const PLAIN_TAGS = 'b|i|u|s|color|font|size|url|email|user|left|center|right|justify|indent|list|\\*|plain|code|icode|php|html|heading|table|tr|th|td|sub|sup|hr';
 
@@ -186,13 +177,42 @@ final class MatchState
             $label = trim($m[3]); $href = trim($m[2]);
             return ($label === '' || $label === $href) ? $href : $label.' ('.$href.')';
         }, $message) ?? $message;
+        // Turn list bullets into clean lines before stripping wrapper tags.
+        $message = preg_replace('~\\[\\*\\]\\s*~i', "\n- ", $message) ?? $message;
         $message = preg_replace('~\\[/?(?:'.self::PLAIN_TAGS.')(?:=[^\\]]*)?(?:\\s[^\\]]*)?\\]~i', '', $message) ?? $message;
+        $message = preg_replace('~[ \\t]+\\n~', "\n", $message) ?? $message;
         return trim(preg_replace("~\n{3,}~", "\n\n", $message) ?? $message);
     }
 
+    /**
+     * Replaces rich/spoiler/quoted BBCode with clear non-spoiler placeholders, failing closed
+     * if nested or unclosed restricted tags remain.
+     */
     public static function safeMessage(string $message): string
     {
-        $message = preg_replace('~\\[(quote|spoiler|ispoiler|hide|media|img|attach)(?:=[^\\]]*)?\\].*?\\[/\\1\\]~is', '[content hidden in live view]', $message) ?? '';
+        $message = preg_replace_callback(
+            '~\\[(quote|spoiler|ispoiler|hide|media|img|attach)((?:=[^\\]]*|\\s+[^\\]]*)?)\\].*?\\[/\\1\\]~is',
+            static function (array $m): string {
+                $tag = strtolower($m[1]);
+                if ($tag === 'quote') {
+                    $attr = trim($m[2]);
+                    if ($attr !== '' && $attr[0] === '=') {
+                        $author = trim(substr($attr, 1), " \t\n\r\"'");
+                        if (($comma = strpos($author, ',')) !== false) {
+                            $author = trim(substr($author, 0, $comma));
+                        }
+                        if ($author !== '' && !preg_match('~[\\[\\]]~', $author)) {
+                            return '[Replying to '.$author.']';
+                        }
+                    }
+                    return '[quoted post]';
+                }
+                if ($tag === 'img' || $tag === 'attach') return '[image]';
+                if ($tag === 'media') return '[embedded media]';
+                return '[hidden spoiler]';
+            },
+            $message
+        ) ?? '';
         if (preg_match('~\\[/?(?:quote|spoiler|ispoiler|hide|media|img|attach)\\b~i', $message)) return '[content hidden in live view]';
         return trim($message);
     }

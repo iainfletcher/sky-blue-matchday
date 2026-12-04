@@ -23,6 +23,7 @@ jobs:
           php tests/test_ratings_link.php
           php tests/test_ratings_bridge.php
           php tests/test_feed_cache.php
+          php tests/test_thread_feed.php
           python3 tests/check_package.py
       - name: Browser checks
         run: |

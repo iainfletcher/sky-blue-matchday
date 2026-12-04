@@ -45,9 +45,13 @@ final class Provider
             $this->db->query('UPDATE xf_sbt_match_quota SET used=GREATEST(used,?) WHERE quota_day=?', [$used,PollBudget::day($now)]);
         }
         if ($response->getStatusCode() === 429) throw new ProviderBusy('Provider rate limited', 60);
-        if ($response->getStatusCode() !== 200) throw new \RuntimeException('Provider unavailable');
+        if ($response->getStatusCode() !== 200) throw new \RuntimeException('Provider HTTP '.$response->getStatusCode());
         $body = json_decode((string)$response->getBody(),true,512,JSON_THROW_ON_ERROR);
-        if (!empty($body['errors']) || !isset($body['response']) || !is_array($body['response'])) throw new \RuntimeException('Provider returned no usable data');
+        if (!empty($body['errors'])) {
+            $err = is_array($body['errors']) ? implode('; ', array_map('strval', $body['errors'])) : (string)$body['errors'];
+            throw new \RuntimeException('Provider API error: '.substr($err, 0, 120));
+        }
+        if (!isset($body['response']) || !is_array($body['response'])) throw new \RuntimeException('Provider returned no usable data');
         return $body['response'];
     }
 }
